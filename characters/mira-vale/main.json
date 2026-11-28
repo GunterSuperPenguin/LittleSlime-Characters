@@ -1,0 +1,130 @@
+{
+  "id": "mira-vale",
+  "name": "Mira Vale",
+  "ancestry": "Гифф",
+  "characterClass": "Друид",
+  "level": 1,
+  "health": 22,
+  "maxHealth": 24,
+  "attributes": {
+    "strength": 12,
+    "dexterity": 16,
+    "constitution": 13,
+    "intelligence": 10,
+    "wisdom": 14,
+    "charisma": 7
+  },
+  "skills": {
+    "athletics": 12,
+    "acrobatics": 14,
+    "sleightOfHand": 10,
+    "stealth": 16,
+    "immunity": 10,
+    "balance": 12,
+    "resistance": 11,
+    "tempering": 9,
+    "magic": 9,
+    "religion": 8,
+    "nature": 14,
+    "history": 7,
+    "investigation": 10,
+    "technology": 8,
+    "medicine": 10,
+    "perception": 15,
+    "insight": 12,
+    "survival": 16,
+    "animalHandling": 13,
+    "deception": 6,
+    "intimidation": 7,
+    "performance": 6,
+    "persuasion": 8,
+    "charm": 7
+  },
+  "inventory": [
+    {
+      "id": "recurve-bow",
+      "name": "Recurve Bow",
+      "category": "Weapon",
+      "quantity": 1,
+      "weight": 18,
+      "equipped": true,
+      "description": "An ashwood hunting bow with a wrapped grip.",
+      "quality": "High",
+      "armorClass": 0,
+      "slashing": 0,
+      "piercing": 6,
+      "bludgeoning": 0,
+      "severity": 1
+    },
+    {
+      "id": "trail-leathers",
+      "name": "Trail Leathers",
+      "category": "Armor",
+      "quantity": 1,
+      "weight": 42,
+      "equipped": true,
+      "description": "Supple leather reinforced at the shoulders.",
+      "quality": "Standard",
+      "armorClass": 3,
+      "slashing": 0,
+      "piercing": 0,
+      "bludgeoning": 0,
+      "severity": 0
+    },
+    {
+      "id": "field-ration",
+      "name": "Field Ration",
+      "category": "Consumable",
+      "quantity": 4,
+      "weight": 3,
+      "equipped": false,
+      "description": "Oatcakes, dried apples, and a pinch of salt.",
+      "quality": "Standard",
+      "armorClass": 0,
+      "slashing": 0,
+      "piercing": 0,
+      "bludgeoning": 0,
+      "severity": 0
+    },
+    {
+      "id": "hemp-rope",
+      "name": "Hemp Rope",
+      "category": "Gear",
+      "quantity": 1,
+      "weight": 12,
+      "equipped": false,
+      "description": "A coil of rope for the rough parts of the trail.",
+      "quality": "Standard",
+      "armorClass": 0,
+      "slashing": 0,
+      "piercing": 0,
+      "bludgeoning": 0,
+      "severity": 0
+    }
+  ],
+  "abilities": [
+    {
+      "id": "f55dbaa2-7135-441d-b5c7-8b0f4907f154",
+      "name": "Это",
+      "description": "вфывфыв"
+    }
+  ],
+  "journal": [
+    {
+      "id": "7a896746-6e5b-48ef-87de-f1458768a49f",
+      "title": "Привет",
+      "markdown": "**вфывфыв**\n~~вфывфыв~~",
+      "alignment": "left",
+      "fontSize": 16,
+      "fontFamily": "sans"
+    },
+    {
+      "id": "19fa078a-6feb-4ee5-abd4-facccc1aad64",
+      "title": "вфывфывыфв",
+      "markdown": "",
+      "alignment": "left",
+      "fontSize": 16,
+      "fontFamily": "sans"
+    }
+  ]
+}

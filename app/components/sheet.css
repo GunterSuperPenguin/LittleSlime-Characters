@@ -1,0 +1,125 @@
+.workbench .sheet-panel {
+  background-color: var(--slime-panel, #1b1725);
+  border-color: var(--slime-border, #352d45);
+}
+
+.sheet-title {
+  font-family: var(--slime-display, Georgia, serif);
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.sheet-muted {
+  color: var(--slime-muted, #a9a1b9);
+}
+
+.workbench .sheet-score {
+  background: linear-gradient(145deg, var(--slime-panel-raised, #231c31), var(--slime-panel, #1b1725) 90%);
+}
+
+.sheet-score-label {
+  margin-bottom: 0.65rem;
+}
+
+.sheet-score-values {
+  min-width: 0;
+}
+
+.sheet-number-compact {
+  width: 4.125rem;
+  min-width: 3.5rem;
+}
+
+.sheet-number-compact input {
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-score-roll {
+  color: var(--slime-accent, #bca3fc);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-skill-groups {
+  align-items: start;
+}
+
+.sheet-skill-title {
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.sheet-skill-groups thead,
+.inventory-table thead {
+  background-color: var(--slime-panel-raised, #231c31);
+  color: var(--slime-muted, #a9a1b9);
+}
+
+.sheet-panel tr {
+  --table-border-color: var(--slime-border, #352d45);
+}
+
+.sheet-skill-groups tr:last-child .sheet-number-compact {
+  margin-block-end: 0.125rem;
+}
+
+.sheet-roll-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+td.sheet-roll-cell {
+  color: var(--slime-accent, #bca3fc);
+}
+
+.inventory-metric svg {
+  color: var(--slime-accent, #bca3fc);
+  flex: none;
+}
+
+.inventory-metric-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.6rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.inventory-table {
+  border-radius: var(--mantine-radius-default);
+  overflow: hidden;
+}
+
+.inventory-cell-item {
+  width: 35%;
+  overflow-wrap: anywhere;
+}
+
+.inventory-cell-number,
+.inventory-cell-action {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-cell-equipped {
+  text-align: center;
+}
+
+.inventory-cell-equipped .mantine-Checkbox-root {
+  display: inline-block;
+}
+
+.sheet-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 24rem) {
+  .sheet-score {
+    padding: 0.625rem;
+  }
+}

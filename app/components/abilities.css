@@ -1,0 +1,29 @@
+.abilities-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.abilities-inheritance-grid {
+  align-items: start;
+}
+
+.abilities-source {
+  max-width: 100%;
+  text-transform: none;
+}
+
+.abilities-inherited {
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--slime-border);
+}
+
+.abilities-inherited:last-child {
+  padding-bottom: 0;
+}
+
+.abilities-description {
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--slime-muted);
+}
