@@ -1,6 +1,6 @@
 # LittleSlime Characters
 
-A local tabletop RPG character manager built with Node.js, Remix, TypeScript, and Mantine. Manage characteristics, inventory, abilities, and journal notes. Magic and Reference Books are reserved for later work.
+A local tabletop RPG character manager built with Node.js, Remix, TypeScript, and Mantine. Manage characteristics, inventory, abilities, spells, and journal notes alongside your game's reference books.
 
 ## Run on Linux or Windows
 
@@ -47,5 +47,17 @@ The bundled `gunter` folder contains the six catalogs from [dnd-configs-gunter](
 Choose a configured class and race in **Characteristics** to see their base abilities in **Abilities**. Add your own abilities in the same tab. Inherited abilities follow the active configuration and the character’s class and race. Branch tiers require separate progression rules.
 
 In **Journal**, create and switch between multiple Markdown notes. Use the toolbar for bold, italics, underline, and strikethrough. Note-wide controls set the alignment, font family, and size. Use **Preview** to see the formatted note.
+
+## Magic
+
+Use **Add spells** to browse the active configuration, select multiple spells, and add them to the character's learned list. Activate or deactivate learned spells individually. The selected class's base `spell_slots` value determines how many spells can be active. Classes without a configured value have zero active slots. Lowering the limit keeps excess spells learned and deactivates them when the character is saved.
+
+Use **Save character** to persist learned and active spells. A learned spell keeps its description and other details when you switch configurations.
+
+## Reference Books
+
+**Reference Books** shows the pages listed in the active configuration's `urls.json`. Choose a page to view it in the app. Use **Open in browser** for sites that block embedding, including the bundled Google Sites rules. External pages require an internet connection.
+
+## Runtime options
 
 Set `LITTLESLIME_DATA_DIR` before starting the app to use a different folder for `configs/`, `characters/`, and `settings.json`. The server creates data folders as needed. To start with the samples in a separate data directory, copy both folders into it first. Set `PORT` before starting the production server if port `3000` is already in use.

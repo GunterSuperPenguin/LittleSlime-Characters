@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import {
   CONFIG_FILE_NAMES, getConfigFileName,
   type ConfigAbility, type ConfigBranch, type ConfigFileName, type ConfigIdentity, type ConfigSummary,
+  type ReferenceBook,
 } from "./config";
+import type { Spell } from "./model";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
 
 type ConfigRecord = Record<string, unknown>;
@@ -10,6 +13,7 @@ export type ConfigFiles = Partial<Record<ConfigFileName, string>>;
 export interface LoadedConfig {
   summary: ConfigSummary;
   casts: ConfigRecord[];
+  spells: Spell[];
   classes: ConfigIdentity[];
   races: ConfigIdentity[];
   classRecords: ConfigRecord[];
@@ -17,6 +21,7 @@ export interface LoadedConfig {
   effects: ConfigRecord[];
   damageTypes: ConfigRecord[];
   ruleLinks: ConfigRecord[];
+  referenceBooks: ReferenceBook[];
 }
 
 export const MAX_CONFIG_BYTES = 5 * 1024 * 1024;
@@ -58,20 +63,30 @@ function recordsFromJson(files: ConfigFiles, filename: ConfigFileName): ConfigRe
   throw new StorageError(`${filename} must contain named records.`);
 }
 
+function legacyCast(line: string, isEmbedded = false): ConfigRecord | undefined {
+  if (!line.replaceAll("|", "").trim()) return undefined;
+
+  const parts = line.split("|");
+  const type = /^[123]$/.test(parts[0]) ? Number(parts.shift()) : 0;
+  const [name, school, damage, level, ...description] = parts;
+  if (!name?.trim() || description.length === 0) return undefined;
+
+  // Some typed spells embedded in legacy class files have a numeric field before their level.
+  const spellLevel = isEmbedded && type > 0 && description.length > 1 && /^\d+$/.test(description[0])
+    ? description.shift()
+    : level;
+  return {
+    name, type, school, damage, level: spellLevel,
+    rich_description: description.join("|").replaceAll("\\r\\n", "\n"),
+  };
+}
+
 function legacyCasts(contents: string): ConfigRecord[] {
   return contents.replace(/^\uFEFF/, "").split(/\r?\n/).flatMap((line, index) => {
+    const spell = legacyCast(line);
+    if (spell) return [spell];
     if (!line.replaceAll("|", "").trim()) return [];
-
-    const parts = line.split("|");
-    const type = /^[123]$/.test(parts[0]) ? Number(parts.shift()) : 0;
-    const [name, school, damage, level, ...description] = parts;
-    if (!name?.trim() || description.length === 0) {
-      throw new StorageError(`Casts has an invalid spell at line ${index + 1}.`);
-    }
-    return [{
-      name, type, school, damage, level,
-      rich_description: description.join("|").replaceAll("\\r\\n", "\n"),
-    }];
+    throw new StorageError(`Casts has an invalid spell at line ${index + 1}.`);
   });
 }
 
@@ -81,6 +96,109 @@ function records(value: unknown): ConfigRecord[] {
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function referenceBooks(entries: ConfigRecord[]): ReferenceBook[] {
+  const seen = new Set<string>();
+  return entries.flatMap(({ name, url, legacy }) => {
+    const title = text(name).trim();
+    const address = text(url ?? (isRecord(legacy) ? legacy.url : legacy)).trim();
+    if (!/^https?:\/\//i.test(address)) return [];
+
+    try {
+      const { hostname, username, password } = new URL(address);
+      if (!hostname || username || password) return [];
+      const key = JSON.stringify([title, address]);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ name: title, url: address }];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function numeric(value: unknown): number | null {
+  const number = typeof value === "string" && value.trim() ? Number(value) : value;
+  return typeof number === "number" && Number.isFinite(number) ? number : null;
+}
+
+function spellSlots(value: unknown): number {
+  const count = numeric(value);
+  return count !== null && count >= 0 && Number.isSafeInteger(count) ? count : 0;
+}
+
+function legacyRecords(value: unknown): ConfigRecord[] {
+  return isRecord(value) ? [value] : records(value);
+}
+
+function legacyBranchTiers(branch: unknown) {
+  return legacyRecords(branch).flatMap((tiers) => Object.entries(tiers)).filter(([rank]) => /^\d+$/.test(rank));
+}
+
+function embeddedSpells(entry: ConfigRecord): ConfigRecord[] {
+  const modern = records(entry.branches).flatMap((branch) => records(branch.tiers).flatMap((tier) => records(tier.spells)));
+  const legacy = legacyRecords(entry.legacy).flatMap((record) => [
+    record,
+    ...legacyRecords(record["Ветви"]).flatMap((group) => Object.values(group).flatMap((branch) => (
+      legacyBranchTiers(branch).flatMap(([, entries]) => legacyRecords(entries))
+    ))),
+  ]).flatMap((record) => {
+    const casts = record["Касты"];
+    if (!Array.isArray(casts)) return [];
+    return casts.flatMap((raw: unknown) => {
+      const spell = typeof raw === "string" ? legacyCast(raw, true) : raw;
+      return isRecord(spell) ? [spell] : [];
+    });
+  });
+  return [...records(entry.spells), ...modern, ...legacy];
+}
+
+const legacySchools = [
+  "cantrip", "abjuration", "conjuration", "divination", "enchantment", "evocation",
+  "illusion", "necromancy", "transmutation", "none",
+];
+const legacyTypes = ["standard", "forbidden", "secret", "cursed"];
+
+function spellId(record: ConfigRecord): string {
+  const oid = isRecord(record._id) ? text(record._id.$oid) : text(record._id);
+  const id = (oid || text(record.id)).trim();
+  return id.length <= 100 ? id : "";
+}
+
+function normalizeSpells(entries: ConfigRecord[]): Spell[] {
+  const reserved = new Set(entries.map(spellId).filter(Boolean));
+  const used = new Set<string>();
+  const counts = new Map<string, number>();
+
+  return entries.flatMap((record) => {
+    const name = text(record.name).trim();
+    let id = spellId(record);
+    if (!name || (id && used.has(id))) return [];
+
+    const level = text(record.level).trim().toLowerCase() === "заговор" ? 0 : numeric(record.level);
+    const school = numeric(record.school ?? record.school_code);
+    const type = numeric(record.type);
+    const spell: Omit<Spell, "id"> = {
+      name,
+      description: text(record.rich_description ?? record.description),
+      level: level !== null && level >= 0 && Number.isSafeInteger(level) ? level : null,
+      school: (school === null ? undefined : legacySchools[school + 1]) ?? text(record.school).trim(),
+      type: (type === null ? undefined : legacyTypes[type]) ?? text(record.type).trim(),
+      damage: numeric(record.damage),
+    };
+    if (!id) {
+      const key = `spell-${createHash("sha256").update(JSON.stringify(spell)).digest("hex")}`;
+      let count = counts.get(key) ?? 0;
+      do {
+        count++;
+        id = `${key}-${count}`;
+      } while (reserved.has(id));
+      counts.set(key, count);
+    }
+    used.add(id);
+    return [{ id, ...spell }];
+  });
 }
 
 function abilities(value: unknown): ConfigAbility[] {
@@ -100,12 +218,11 @@ function legacyBranches(value: unknown): ConfigBranch[] {
   return records(value).flatMap((group) => Object.entries(group).map(([name, branch]) => ({
     id: name,
     name,
-    tiers: records(branch)
-      .flatMap((tiers) => Object.entries(tiers))
-      .filter(([rank]) => /^\d+$/.test(rank))
+    tiers: legacyBranchTiers(branch)
       .map(([rank, entries]) => ({
         rank: Number(rank),
-        abilities: records(entries).flatMap((entry) => abilities(entry["Способности"])),
+        abilities: legacyRecords(entries).flatMap((entry) => abilities(entry["Способности"])),
+        spellSlots: spellSlots(legacyRecords(entries).find((entry) => entry.spell_slots !== undefined)?.spell_slots),
       }))
       .sort((left, right) => left.rank - right.rank),
   })));
@@ -116,14 +233,14 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
     const name = text(entry.name);
     const oid = isRecord(entry._id) ? text(entry._id.$oid) : text(entry._id);
     const id = text(entry.slug) || oid || name;
-    const legacy = records(entry.legacy);
+    const legacy = legacyRecords(entry.legacy);
     const branches = legacy.length > 0
       ? legacy.flatMap((record) => legacyBranches(record["Ветви"]))
       : records(entry.branches).map((branch) => ({
         id: text(branch.slug) || text(branch.name),
         name: text(branch.name),
         tiers: records(branch.tiers).flatMap((tier) => typeof tier.rank === "number"
-          ? [{ rank: tier.rank, abilities: abilities(tier.abilities) }]
+          ? [{ rank: tier.rank, abilities: abilities(tier.abilities), spellSlots: spellSlots(tier.spell_slots) }]
           : []),
       }));
     return {
@@ -134,6 +251,7 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
         ? legacy.flatMap((record) => abilities(record["Способности"]))
         : abilities(entry.abilities),
       branches,
+      spellSlots: spellSlots(entry.spell_slots ?? legacy.find((record) => record.spell_slots !== undefined)?.spell_slots),
     };
   });
 }
@@ -149,6 +267,7 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
   const casts = files.Casts === undefined ? recordsFromJson(files, "casts.json") : legacyCasts(files.Casts);
   const classRecords = recordsFromJson(files, "Class.json");
   const raceRecords = recordsFromJson(files, "Race.json");
+  const spells = normalizeSpells([...casts, ...classRecords.flatMap(embeddedSpells), ...raceRecords.flatMap(embeddedSpells)]);
   const classes = identities(classRecords);
   const races = identities(raceRecords);
   const effects = recordsFromJson(files, "Effects.json");
@@ -166,6 +285,7 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
       damageTypesCount: damageTypes.length,
       ruleLinksCount: ruleLinks.length,
     },
-    casts, classes, races, classRecords, raceRecords, effects, damageTypes, ruleLinks,
+    casts, spells, classes, races, classRecords, raceRecords, effects, damageTypes, ruleLinks,
+    referenceBooks: referenceBooks(ruleLinks),
   };
 }

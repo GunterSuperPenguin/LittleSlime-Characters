@@ -10,6 +10,9 @@ import { Abilities } from "../components/Abilities";
 import { Characteristics } from "../components/Characteristics";
 import { Inventory } from "../components/Inventory";
 import { Journal } from "../components/Journal";
+import { Magic } from "../components/Magic";
+import { ReferenceBooks } from "../components/ReferenceBooks";
+import { getSpellSlots } from "../config";
 import type { Character } from "../model";
 import {
   createCharacter, getSelectedConfig, getVersion, importConfig, listCharacters, listConfigs,
@@ -29,7 +32,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
     getSelectedConfig(configs),
   ]);
   const rules = activeConfig ? await loadConfig(activeConfig.id) : null;
-  return json({ characters, character, configs, activeConfig, version, classes: rules?.classes ?? [], races: rules?.races ?? [] });
+  return json({
+    characters, character, configs, activeConfig, version,
+    classes: rules?.classes ?? [], races: rules?.races ?? [], spells: rules?.spells ?? [],
+    referenceBooks: rules?.referenceBooks ?? [],
+  });
 }
 
 type Intent = "create-character" | "save-character" | "load-config" | "import-config";
@@ -336,7 +343,7 @@ function ConfigContents({ config }: { config: NonNullable<LoaderData["activeConf
 }
 
 export default function Workbench() {
-  const { character, characters, configs, activeConfig, version, classes, races } = useLoaderData<typeof loader>();
+  const { character, characters, configs, activeConfig, version, classes, races, spells, referenceBooks } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const save = useFetcher<typeof action>();
   const [modal, setModal] = useState<"settings" | "character" | null>(null);
@@ -462,21 +469,31 @@ export default function Workbench() {
             </header>
 
             {hasSaveError ? <div className="workbench-save-error"><FormResult result={{ ok: false, message: saveError }} /></div> : null}
+          </>
+        ) : (
+          <section className="workbench-hero workbench-hero-empty">
+            <h1>Characters</h1>
+            <Button onClick={() => setModal("character")} leftSection={<Plus size={17} />}>New character</Button>
+          </section>
+        )}
 
-            <Tabs
-              classNames={{ list: "workbench-tab-list", tab: "workbench-tab", panel: "workbench-tab-panel" }}
-              defaultValue="characteristics"
-              keepMounted={false}
-            >
-              <div className="workbench-tabs-scroll">
-                <Tabs.List aria-label="Character sheet">
-                  {tabs.map(({ id, label, icon: Icon }) => (
-                    <Tabs.Tab key={id} value={id} leftSection={<Icon size={17} strokeWidth={1.75} />}>
-                      {label}
-                    </Tabs.Tab>
-                  ))}
-                </Tabs.List>
-              </div>
+        <Tabs
+          classNames={{ list: "workbench-tab-list", tab: "workbench-tab", panel: "workbench-tab-panel" }}
+          key={draft ? "sheet" : "reference-only"}
+          defaultValue={draft ? "characteristics" : "reference"}
+          keepMounted={false}
+        >
+          <div className="workbench-tabs-scroll">
+            <Tabs.List aria-label={draft ? "Character sheet" : "App pages"}>
+              {(draft ? tabs : tabs.filter(({ id }) => id === "reference")).map(({ id, label, icon: Icon }) => (
+                <Tabs.Tab key={id} value={id} leftSection={<Icon size={17} strokeWidth={1.75} />}>
+                  {label}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </div>
+          {draft && (
+            <>
               <Tabs.Panel value="characteristics">
                 <Characteristics key={draft.id} character={draft} onChange={editCharacter} classes={classes} races={races} />
               </Tabs.Panel>
@@ -486,19 +503,24 @@ export default function Workbench() {
               <Tabs.Panel value="abilities">
                 <Abilities key={draft.id} character={draft} onChange={editCharacter} classes={classes} races={races} />
               </Tabs.Panel>
-              <Tabs.Panel value="magic">{null}</Tabs.Panel>
+              <Tabs.Panel value="magic">
+                <Magic
+                  key={draft.id}
+                  character={draft}
+                  onChange={editCharacter}
+                  catalog={spells}
+                  spellSlots={getSpellSlots(classes, draft.characterClass)}
+                />
+              </Tabs.Panel>
               <Tabs.Panel value="journal">
                 <Journal key={draft.id} character={draft} onChange={editCharacter} />
               </Tabs.Panel>
-              <Tabs.Panel value="reference">{null}</Tabs.Panel>
-            </Tabs>
-          </>
-        ) : (
-          <section className="workbench-hero workbench-hero-empty">
-            <h1>Characters</h1>
-            <Button onClick={() => setModal("character")} leftSection={<Plus size={17} />}>New character</Button>
-          </section>
-        )}
+            </>
+          )}
+          <Tabs.Panel value="reference" keepMounted>
+            <ReferenceBooks key={activeConfig?.id} books={referenceBooks} />
+          </Tabs.Panel>
+        </Tabs>
       </main>
 
       {modal === "character" ? <NewCharacterModal onClose={() => setModal(null)} onCreate={openCreatedCharacter} /> : null}

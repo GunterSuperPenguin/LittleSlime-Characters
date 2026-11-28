@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { getConfigFileName, type ConfigSummary } from "./config";
+import { getConfigFileName, getSpellSlots, type ConfigSummary } from "./config";
 import { collectConfigFiles, MAX_CONFIG_BYTES, parseConfig, type LoadedConfig } from "./config.server";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
 import {
@@ -19,6 +19,7 @@ import {
   SKILL_MIN,
   type Character,
   type InventoryItem,
+  type Spell,
 } from "./model";
 
 export { MAX_CONFIG_BYTES, StorageError };
@@ -138,11 +139,35 @@ function readChoice<T extends string>(value: unknown, choices: readonly T[], lab
   return choice;
 }
 
+function readActiveSpellIds(value: unknown, spells: readonly Spell[]): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new StorageError("Active spells must be a list.");
+
+  const learned = new Set(spells.map(({ id }) => id));
+  const active = new Set<string>();
+  for (const id of value) {
+    if (typeof id !== "string" || !learned.has(id) || active.has(id)) {
+      throw new StorageError("Active spells must refer to distinct learned spells.");
+    }
+    active.add(id);
+  }
+  return [...active];
+}
+
 function readCharacter(value: unknown): Character {
   if (!isRecord(value) || !isFolderId(value.id)) {
     throw new StorageError("Invalid character ID.");
   }
   const maxHealth = readNumber(value.maxHealth, "Maximum health", 1, Number.MAX_SAFE_INTEGER);
+  const spells = readCharacterEntries<Spell>(value.spells, "Learned spells", (entry, id) => ({
+    id,
+    name: readText(entry.name, "Spell name", MAX_CONFIG_BYTES, true),
+    description: readMarkdown(entry.description, "Spell description", MAX_CONFIG_BYTES),
+    level: entry.level === null ? null : readNumber(entry.level, "Spell level", 0, Number.MAX_SAFE_INTEGER),
+    school: readText(entry.school, "Spell school", MAX_CONFIG_BYTES),
+    type: readText(entry.type, "Spell type", MAX_CONFIG_BYTES),
+    damage: entry.damage === null ? null : readNumber(entry.damage, "Spell damage", -Number.MAX_VALUE, Number.MAX_VALUE, false),
+  }));
   return {
     id: value.id,
     name: readText(value.name, "Character name", 100, true),
@@ -167,6 +192,8 @@ function readCharacter(value: unknown): Character {
       fontSize: readNumber(entry.fontSize, "Font size", JOURNAL_FONT_MIN, JOURNAL_FONT_MAX),
       fontFamily: readChoice(entry.fontFamily, JOURNAL_FONTS, "font family"),
     })),
+    spells,
+    activeSpellIds: readActiveSpellIds(value.activeSpellIds, spells),
   };
 }
 
@@ -296,6 +323,8 @@ export async function createCharacter(name: string): Promise<Character> {
     inventory: [],
     abilities: [],
     journal: [],
+    spells: [],
+    activeSpellIds: [],
   };
   await createDataFile(charactersDirectory, character.id, "main.json", jsonText(character));
   return character;
@@ -304,6 +333,12 @@ export async function createCharacter(name: string): Promise<Character> {
 export async function saveCharacter(value: unknown): Promise<Character> {
   const character = readCharacter(value);
   const { path } = await findDataFile(charactersDirectory, character.id, "main.json");
+  if (character.activeSpellIds.length > 0) {
+    const selected = await getSelectedConfig();
+    const config = selected ? await loadConfig(selected.id) : null;
+    const slots = getSpellSlots(config?.classes ?? [], character.characterClass);
+    character.activeSpellIds = character.activeSpellIds.slice(0, slots);
+  }
   await writeAtomically(path, jsonText(character));
   return character;
 }

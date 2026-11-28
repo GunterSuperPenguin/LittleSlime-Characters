@@ -16,7 +16,7 @@ export interface ConfigAbility {
 export interface ConfigBranch {
   id: string;
   name: string;
-  tiers: { rank: number; abilities: ConfigAbility[] }[];
+  tiers: { rank: number; abilities: ConfigAbility[]; spellSlots: number }[];
 }
 
 export interface ConfigIdentity {
@@ -25,6 +25,27 @@ export interface ConfigIdentity {
   aliases: string[];
   abilities: ConfigAbility[];
   branches: ConfigBranch[];
+  spellSlots: number;
+}
+
+export interface ReferenceBook {
+  name: string;
+  url: string;
+}
+
+export function normalizeConfigIdentity(value: string): string {
+  return value.trim().toLowerCase().replace(/[\s_-]+/g, "-");
+}
+
+export function findConfigIdentity(identities: readonly ConfigIdentity[], value: string): ConfigIdentity | undefined {
+  const query = normalizeConfigIdentity(value);
+  if (!query) return undefined;
+  return identities.find(({ name }) => normalizeConfigIdentity(name) === query)
+    ?? identities.find(({ aliases }) => aliases.some((alias) => normalizeConfigIdentity(alias) === query));
+}
+
+export function getSpellSlots(classes: readonly ConfigIdentity[], value: string): number {
+  return findConfigIdentity(classes, value)?.spellSlots ?? 0;
 }
 
 export interface ConfigSummary {

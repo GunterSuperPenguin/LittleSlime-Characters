@@ -96,6 +96,16 @@ export interface CustomAbility {
   description: string;
 }
 
+export interface Spell {
+  id: string;
+  name: string;
+  description: string;
+  level: number | null;
+  school: string;
+  type: string;
+  damage: number | null;
+}
+
 export const JOURNAL_ALIGNMENTS = ["left", "center", "right", "justify"] as const;
 export const JOURNAL_FONTS = ["sans", "serif", "monospace"] as const;
 export const JOURNAL_FONT_MIN = 12;
@@ -123,5 +133,7 @@ export interface Character {
   inventory: InventoryItem[];
   abilities: CustomAbility[];
   journal: JournalNote[];
+  spells: Spell[];
+  activeSpellIds: string[];
 }
 

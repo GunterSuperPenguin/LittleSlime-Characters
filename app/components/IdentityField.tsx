@@ -1,18 +1,7 @@
 import { Autocomplete, TextInput } from "@mantine/core";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
-import type { ConfigIdentity } from "../config";
-
-function normalize(value: string) {
-  return value.trim().toLowerCase().replace(/[\s_-]+/g, "-");
-}
-
-export function findConfigIdentity(identities: readonly ConfigIdentity[], value: string) {
-  const query = normalize(value);
-  if (!query) return undefined;
-  return identities.find(({ name }) => normalize(name) === query)
-    ?? identities.find(({ aliases }) => aliases.some((alias) => normalize(alias) === query));
-}
+import { normalizeConfigIdentity, type ConfigIdentity } from "../config";
 
 type IdentityFieldProps = {
   label: string;
@@ -41,9 +30,9 @@ export function IdentityField({ identities, label, value, onChange }: IdentityFi
       rightSection={<ChevronDown size={16} aria-hidden="true" />}
       rightSectionPointerEvents="none"
       filter={({ options, search }) => {
-        const query = normalize(search);
+        const query = normalizeConfigIdentity(search);
         if (!searching || !query) return options;
-        const matchingNames = new Set(identities.filter(({ aliases }) => aliases.some((alias) => normalize(alias).includes(query))).map(({ name }) => name));
+        const matchingNames = new Set(identities.filter(({ aliases }) => aliases.some((alias) => normalizeConfigIdentity(alias).includes(query))).map(({ name }) => name));
         return options.filter((option) => "value" in option && matchingNames.has(option.value));
       }}
     />

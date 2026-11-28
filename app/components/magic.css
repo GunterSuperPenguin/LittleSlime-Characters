@@ -1,0 +1,78 @@
+.magic-slot-count {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--slime-border, #352d45);
+  border-radius: var(--mantine-radius-default);
+  background: var(--slime-panel, #1b1725);
+  color: var(--slime-accent, #bca3fc);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.magic-spell-list,
+.magic-catalog {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.magic-spell-row,
+.magic-catalog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem var(--mantine-spacing-md);
+}
+
+.magic-spell-row + .magic-spell-row,
+.magic-catalog-row + .magic-catalog-row {
+  border-top: 1px solid var(--slime-border, #352d45);
+}
+
+.magic-spell-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.magic-spell-name {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.magic-spell-name:hover {
+  color: var(--slime-accent, #bca3fc);
+  text-decoration: underline;
+}
+
+.magic-catalog {
+  max-height: min(52dvh, 29rem);
+  overflow-y: auto;
+  border: 1px solid var(--slime-border, #352d45);
+  border-radius: var(--mantine-radius-default);
+}
+
+.magic-catalog-row .mantine-Checkbox-label {
+  overflow-wrap: anywhere;
+}
+
+.magic-catalog-row .mantine-Checkbox-label:has(+ .mantine-Checkbox-description) {
+  font-weight: 650;
+}
+
+@media (max-width: 36rem) {
+  .magic-spell-row {
+    flex-wrap: wrap;
+  }
+
+  .magic-spell-identity {
+    flex-basis: 100%;
+  }
+}

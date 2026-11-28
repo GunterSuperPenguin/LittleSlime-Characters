@@ -1,9 +1,8 @@
 import { ActionIcon, Badge, Button, Group, Modal, Paper, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import type { ConfigIdentity } from "../config";
+import { findConfigIdentity, type ConfigIdentity } from "../config";
 import type { Character, CustomAbility } from "../model";
-import { findConfigIdentity } from "./IdentityField";
 import { MarkdownPreview } from "./MarkdownPreview";
 import "./abilities.css";
 import "./sheet.css";
