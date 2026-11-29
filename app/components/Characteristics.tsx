@@ -12,13 +12,16 @@ import {
 } from "@mantine/core";
 import { useState } from "react";
 import type { ConfigIdentity } from "../config";
+import { CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "../math";
 import {
   ATTRIBUTE_MAX,
   ATTRIBUTE_MIN,
   ATTRIBUTES,
+  COMBAT_FIELDS,
   SKILL_GROUPS,
   SKILL_MAX,
   SKILL_MIN,
+  formatRollModifier,
   type Character,
 } from "../model";
 import { IdentityField } from "./IdentityField";
@@ -29,6 +32,7 @@ type CharacterProps = {
   onChange: (character: Character) => void;
   classes: readonly ConfigIdentity[];
   races: readonly ConfigIdentity[];
+  roundingMode: RoundingMode;
 };
 
 type IntegerInputProps = {
@@ -51,7 +55,7 @@ function IntegerInput({ label, value, min, max, onChange, compact }: IntegerInpu
       min={min}
       max={max}
       clampBehavior="none"
-      allowNegative={false}
+      allowNegative={min < 0}
       allowDecimal={false}
       allowLeadingZeros={false}
       size={compact ? "xs" : "sm"}
@@ -73,21 +77,45 @@ function IntegerInput({ label, value, min, max, onChange, compact }: IntegerInpu
   );
 }
 
-function rollModifier(score: number) {
-  const roll = Math.floor((score - 10) / 2);
-  return roll >= 0 ? `+${roll}` : String(roll);
+export function CharacterHealth({ character, onChange, maxHealth, roundingMode, status }: {
+  character: Character;
+  onChange: (character: Character) => void;
+  maxHealth: number;
+  roundingMode: RoundingMode;
+  status: string | null;
+}) {
+  const healthFraction = maxHealth > 0
+    ? Divide(character.health, maxHealth, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION)
+    : Number(character.health > 0);
+  const healthPercent = Math.max(0, Math.min(100, Multiply(healthFraction, 100, roundingMode, 2)));
+
+  return (
+    <Stack gap="md">
+      <SimpleGrid cols={2} spacing="sm">
+        <IntegerInput
+          label="Current HP"
+          min={Number.MIN_SAFE_INTEGER}
+          max={Number.MAX_SAFE_INTEGER}
+          value={character.health}
+          onChange={(health) => onChange({ ...character, health })}
+        />
+        <TextInput label="Maximum HP" value={String(maxHealth)} readOnly />
+      </SimpleGrid>
+      <Progress aria-label="Health remaining" size="md" value={healthPercent} color={healthPercent <= 25 ? "red.5" : "teal.4"} />
+      <Text className="sheet-muted" size="sm">{character.health} of {maxHealth} HP</Text>
+      {status && <Text role="status" c="red.4" size="sm">{status}</Text>}
+    </Stack>
+  );
 }
 
-export function Characteristics({ character, onChange, classes, races }: CharacterProps) {
-  const healthPercent = (character.health / character.maxHealth) * 100;
-
+export function Characteristics({ character, onChange, classes, races, roundingMode }: CharacterProps) {
   return (
     <Stack gap="xl">
       <section aria-labelledby="sheet-attributes-title">
         <Title className="sheet-title" order={2} id="sheet-attributes-title" mb="sm">
           Ability scores
         </Title>
-        <SimpleGrid cols={{ base: 2, xs: 3, lg: 6 }} spacing="sm">
+        <SimpleGrid type="container" cols={{ base: 2, "21rem": 3, "48rem": 6 }} spacing="sm">
           {ATTRIBUTES.map(({ key, label }) => (
             <Paper className="sheet-panel sheet-score" withBorder p="sm" key={key}>
               <Text className="sheet-score-label" size="sm" fw={600}>
@@ -103,7 +131,7 @@ export function Characteristics({ character, onChange, classes, races }: Charact
                   compact
                 />
                 <div className="sheet-score-roll">
-                  <Text fw={700} lh={1.1}>{rollModifier(character.attributes[key])}</Text>
+                  <Text fw={700} lh={1.1}>{formatRollModifier(character.attributes[key], roundingMode)}</Text>
                   <Text size="xs" className="sheet-muted">Roll</Text>
                 </div>
               </Group>
@@ -112,12 +140,12 @@ export function Characteristics({ character, onChange, classes, races }: Charact
         </SimpleGrid>
       </section>
 
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+      <SimpleGrid type="container" cols={{ base: 1, "33rem": 2 }} spacing="lg">
         <Paper component="section" className="sheet-panel" withBorder p="md" aria-labelledby="sheet-details-title">
           <Title className="sheet-title" order={2} id="sheet-details-title" mb="sm">
             Character details
           </Title>
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+          <SimpleGrid type="container" cols={{ base: 1, "14rem": 2 }} spacing="sm">
             <TextInput
               label="Name"
               value={character.name}
@@ -145,36 +173,26 @@ export function Characteristics({ character, onChange, classes, races }: Charact
             />
           </SimpleGrid>
         </Paper>
-        <Paper component="section" className="sheet-panel" withBorder p="md" aria-labelledby="sheet-health-title">
-          <Title className="sheet-title" order={2} id="sheet-health-title" mb="sm">
-            Health
-          </Title>
-          <Stack gap="md">
-            <SimpleGrid cols={2} spacing="sm">
-              <IntegerInput
-                label="Current HP"
-                min={0}
-                max={character.maxHealth}
-                value={character.health}
-                onChange={(health) => onChange({ ...character, health })}
+        <Paper component="section" className="sheet-panel" withBorder p="md" aria-labelledby="combat-details-title">
+          <Title className="sheet-title" order={2} id="combat-details-title" mb="sm">Combat stats</Title>
+          <SimpleGrid type="container" cols={{ base: 1, "14rem": 2 }} spacing="sm">
+            {COMBAT_FIELDS.map(({ key, label }) => (
+              <NumberInput key={key} label={label} value={character[key] ?? ""} allowDecimal={false}
+                allowNegative={key === "attack"} max={Number.MAX_SAFE_INTEGER}
+                onChange={(value) => {
+                  if (value === "" || (typeof value === "number" && Number.isSafeInteger(value) && (key === "attack" || value >= 0))) {
+                    onChange({ ...character, [key]: value === "" ? null : value });
+                  }
+                }}
               />
-              <IntegerInput
-                label="Maximum HP"
-                min={1}
-                max={Number.MAX_SAFE_INTEGER}
-                value={character.maxHealth}
-                onChange={(maxHealth) => onChange({ ...character, maxHealth, health: Math.min(character.health, maxHealth) })}
-              />
-            </SimpleGrid>
-            <Progress aria-label="Health remaining" size="md" value={healthPercent} color={healthPercent <= 25 ? "red.5" : "teal.4"} />
-            <Text className="sheet-muted" size="sm">{character.health} of {character.maxHealth} HP</Text>
-          </Stack>
+            ))}
+          </SimpleGrid>
         </Paper>
       </SimpleGrid>
 
       <section aria-labelledby="sheet-skills-title">
         <Title className="sheet-title" order={2} id="sheet-skills-title" mb="sm">Skills</Title>
-        <SimpleGrid className="sheet-skill-groups" cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
+        <SimpleGrid type="container" className="sheet-skill-groups" cols={{ base: 1, "35rem": 2, "52rem": 3 }} spacing="lg">
           {SKILL_GROUPS.map(({ attribute, skills }) => {
             const label = ATTRIBUTES.find(({ key }) => key === attribute)?.label;
 
@@ -203,7 +221,7 @@ export function Characteristics({ character, onChange, classes, races }: Charact
                             compact
                           />
                         </Table.Td>
-                        <Table.Td className="sheet-roll-cell">{rollModifier(character.skills[key])}</Table.Td>
+                        <Table.Td className="sheet-roll-cell">{formatRollModifier(character.skills[key], roundingMode)}</Table.Td>
                       </Table.Tr>
                     ))}
                   </Table.Tbody>

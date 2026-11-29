@@ -1,13 +1,15 @@
 import { ActionIcon, Badge, Button, Group, Modal, Paper, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { findConfigIdentity, type ConfigIdentity } from "../config";
+import { findConfigIdentity, type ConfigIdentity, type ConfigTrait } from "../config";
 import type { Character, CustomAbility } from "../model";
+import { ConfiguredTraits } from "./ConfiguredTraits";
 import { MarkdownPreview } from "./MarkdownPreview";
 import "./abilities.css";
 import "./sheet.css";
 
 type AbilitiesProps = {
+  catalog: readonly ConfigTrait[];
   character: Character;
   onChange: (character: Character) => void;
   classes: readonly ConfigIdentity[];
@@ -103,7 +105,7 @@ function InheritedAbilities({ source, identity }: { source: "Class" | "Race"; id
   );
 }
 
-export function Abilities({ character, onChange, classes, races }: AbilitiesProps) {
+export function Abilities({ character, onChange, classes, races, catalog }: AbilitiesProps) {
   const [editor, setEditor] = useState<{ ability?: CustomAbility } | null>(null);
   const characterClass = findConfigIdentity(classes, character.characterClass);
   const race = findConfigIdentity(races, character.ancestry);
@@ -123,6 +125,7 @@ export function Abilities({ character, onChange, classes, races }: AbilitiesProp
 
   return (
     <Stack gap="xl">
+      <ConfiguredTraits character={character} catalog={catalog} onChange={onChange} />
       <section aria-labelledby="abilities-custom">
         <Group justify="space-between" gap="xs" mb="sm">
           <Title className="sheet-title" order={2} id="abilities-custom">Custom abilities</Title>

@@ -18,7 +18,7 @@ body {
 .workbench {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 238px minmax(0, 1fr);
+  grid-template-columns: 270px minmax(0, 1fr);
 }
 
 .workbench-sidebar {
@@ -26,10 +26,10 @@ body {
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: 0.9rem;
   min-width: 0;
   height: 100dvh;
-  padding: 1.65rem 1rem 1rem;
+  padding: 1.1rem 0.85rem 0.8rem;
   background: var(--slime-sidebar);
   border-right: 1px solid var(--slime-border);
 }
@@ -69,7 +69,6 @@ body {
 .workbench-library {
   min-height: 0;
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 0.55rem;
 }
@@ -118,6 +117,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.34rem;
+  max-height: min(18dvh, 9rem);
   overflow: auto;
 }
 
@@ -178,7 +178,8 @@ body {
 
 .workbench-sidebar-bottom {
   display: grid;
-  gap: 0.95rem;
+  margin-block-start: auto;
+  gap: 0.4rem;
 }
 
 .workbench-settings-toggle {
@@ -224,7 +225,19 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.workbench-content {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .workbench-content[data-has-stats] {
+    display: grid;
+    grid-template-columns: clamp(15rem, 31vw, 32rem) minmax(0, 1fr);
+  }
+}
+
 .workbench-main {
+  container-type: inline-size;
   width: 100%;
   max-width: 1300px;
   margin-inline: auto;
@@ -458,6 +471,7 @@ body {
     grid-column: 2;
     justify-items: end;
     gap: 0.15rem;
+    margin-block-start: 0;
   }
 
   .workbench-settings-toggle {
@@ -493,6 +507,7 @@ body {
   .workbench-character-list {
     flex-direction: row;
     align-items: center;
+    max-height: none;
   }
 
   .workbench-character-link {
@@ -512,7 +527,7 @@ body {
   }
 }
 
-@media (max-width: 495px) {
+@container (max-width: 31rem) {
   .workbench-hero {
     min-height: 0;
     flex-direction: column;
@@ -530,4 +545,44 @@ body {
   .workbench-hero-empty {
     align-items: flex-start;
   }
+}
+
+.workbench-hero-combat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 1.6fr) auto;
+  gap: 1.25rem;
+}
+
+.workbench-combat {
+  min-width: 0;
+}
+
+.workbench-combat-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0 0 0.65rem;
+}
+
+.workbench-combat-values div {
+  border: 1px solid var(--slime-border);
+  border-radius: 0.45rem;
+  background: var(--slime-panel);
+  padding: 0.35rem 0.55rem;
+  overflow-wrap: anywhere;
+}
+
+.workbench-combat-values dt {
+  color: var(--slime-muted);
+  font-size: 0.8rem;
+}
+
+.workbench-combat-values dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 49rem) {
+  .workbench-hero-combat { grid-template-columns: minmax(0, 1fr); }
 }

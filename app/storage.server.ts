@@ -4,8 +4,11 @@ import { dirname, join, resolve } from "node:path";
 import { getConfigFileName, getSpellSlots, type ConfigSummary } from "./config";
 import { collectConfigFiles, MAX_CONFIG_BYTES, parseConfig, type LoadedConfig } from "./config.server";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
+import { traitBlock } from "./traits";
+import { type RoundingMode } from "./math";
 import {
   ATTRIBUTES,
+  COMBAT_FIELDS,
   ATTRIBUTE_MAX,
   ATTRIBUTE_MIN,
   ITEM_CATEGORIES,
@@ -84,7 +87,8 @@ function readInventory(value: unknown): InventoryItem[] {
     if (typeof item.category !== "string" || !ITEM_CATEGORIES.includes(item.category)) {
       throw new StorageError("Choose a valid item category.");
     }
-    if (typeof item.quality !== "string" || !ITEM_QUALITIES.includes(item.quality)) {
+    const quality = item.quality === "Excellent" ? "Magnificent" : item.quality === "Masterwork" ? "Masterful" : item.quality;
+    if (typeof quality !== "string" || !ITEM_QUALITIES.includes(quality)) {
       throw new StorageError("Choose a valid item quality.");
     }
     if (typeof item.equipped !== "boolean") {
@@ -98,7 +102,9 @@ function readInventory(value: unknown): InventoryItem[] {
       weight: readNumber(item.weight, "Item weight", 0, Number.MAX_SAFE_INTEGER, false),
       equipped: item.equipped,
       description: readText(item.description, "Item description", 4000),
-      quality: item.quality,
+      quality,
+      cooldown: readNumber(item.cooldown ?? 0, "Item cooldown", 0, Number.MAX_SAFE_INTEGER),
+      axeBlade: item.axeBlade === true,
       armorClass: readNumber(item.armorClass, "Item armor class", 0, Number.MAX_SAFE_INTEGER),
       slashing: readNumber(item.slashing, "Slashing damage", 0, Number.MAX_SAFE_INTEGER),
       piercing: readNumber(item.piercing, "Piercing damage", 0, Number.MAX_SAFE_INTEGER),
@@ -158,7 +164,6 @@ function readCharacter(value: unknown): Character {
   if (!isRecord(value) || !isFolderId(value.id)) {
     throw new StorageError("Invalid character ID.");
   }
-  const maxHealth = readNumber(value.maxHealth, "Maximum health", 1, Number.MAX_SAFE_INTEGER);
   const spells = readCharacterEntries<Spell>(value.spells, "Learned spells", (entry, id) => ({
     id,
     name: readText(entry.name, "Spell name", MAX_CONFIG_BYTES, true),
@@ -168,14 +173,21 @@ function readCharacter(value: unknown): Character {
     type: readText(entry.type, "Spell type", MAX_CONFIG_BYTES),
     damage: entry.damage === null ? null : readNumber(entry.damage, "Spell damage", -Number.MAX_VALUE, Number.MAX_VALUE, false),
   }));
+  const traitIds = value.traitIds ?? [];
+  if (!Array.isArray(traitIds) || traitIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 100)
+    || new Set(traitIds).size !== traitIds.length) throw new StorageError("Trait IDs must be distinct identifiers.");
   return {
+    backstoryId: value.backstoryId == null ? null : readText(value.backstoryId, "Backstory ID", 100, true),
+    traitIds,
     id: value.id,
     name: readText(value.name, "Character name", 100, true),
     ancestry: readText(value.ancestry, "Ancestry", 100),
     characterClass: readText(value.characterClass, "Class", 100),
     level: readNumber(value.level, "Level", 1, 999),
-    health: readNumber(value.health, "Current health", 0, maxHealth),
-    maxHealth,
+    ...Object.fromEntries(COMBAT_FIELDS.map(({ key, label }) => [key,
+      value[key] == null ? null : readNumber(value[key], label, key === "attack" ? Number.MIN_SAFE_INTEGER : 0, Number.MAX_SAFE_INTEGER),
+    ])),
+    health: readNumber(value.health, "Current health", Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
     attributes: readScores(value.attributes, attributeKeys, ATTRIBUTE_MIN, ATTRIBUTE_MAX),
     skills: readScores(value.skills, skillKeys, SKILL_MIN, SKILL_MAX),
     inventory: readInventory(value.inventory),
@@ -317,11 +329,12 @@ export async function createCharacter(name: string): Promise<Character> {
     characterClass: "",
     level: 1,
     health: 20,
-    maxHealth: 20,
     attributes: Object.fromEntries(attributeKeys.map((key) => [key, ATTRIBUTE_MIN])) as Character["attributes"],
     skills: Object.fromEntries(skillKeys.map((key) => [key, SKILL_MIN])) as Character["skills"],
     inventory: [],
     abilities: [],
+    backstoryId: null,
+    traitIds: [],
     journal: [],
     spells: [],
     activeSpellIds: [],
@@ -333,9 +346,24 @@ export async function createCharacter(name: string): Promise<Character> {
 export async function saveCharacter(value: unknown): Promise<Character> {
   const character = readCharacter(value);
   const { path } = await findDataFile(charactersDirectory, character.id, "main.json");
-  if (character.activeSpellIds.length > 0) {
+  const previous = await loadCharacter(character.id);
+  const addedTraits = character.traitIds.filter((id) => !previous.traitIds.includes(id));
+  const changedBackstory = character.backstoryId !== null && character.backstoryId !== previous.backstoryId;
+  if (character.activeSpellIds.length > 0 || addedTraits.length || changedBackstory) {
     const selected = await getSelectedConfig();
     const config = selected ? await loadConfig(selected.id) : null;
+    const catalog = config?.traits ?? [];
+    if (changedBackstory && !catalog.some(({ id, category }) => id === character.backstoryId && category === "origin")) {
+      throw new StorageError("Choose a backstory from the active configuration.");
+    }
+    for (const id of [...addedTraits, ...(changedBackstory ? [character.backstoryId] : [])]) {
+      const trait = catalog.find((entry) => entry.id === id);
+      if (!trait || (addedTraits.includes(trait.id) && trait.category === "origin")) {
+        throw new StorageError("Choose a trait from the active configuration.");
+      }
+      const reason = traitBlock(character, trait, catalog);
+      if (reason) throw new StorageError(`${trait.name}: ${reason}`);
+    }
     const slots = getSpellSlots(config?.classes ?? [], character.characterClass);
     character.activeSpellIds = character.activeSpellIds.slice(0, slots);
   }
@@ -367,29 +395,52 @@ export async function listConfigs(): Promise<ConfigSummary[]> {
   return configs.sort((left, right) => left.id.localeCompare(right.id));
 }
 
-export async function getSelectedConfig(configs?: readonly ConfigSummary[]): Promise<ConfigSummary | null> {
-  const available = configs ?? await listConfigs();
-  const fallback = available.find(({ id }) => id === "gunter")
-    ?? available.find(({ id }) => id === "default") ?? available[0] ?? null;
+async function readSettings(): Promise<Record<string, unknown>> {
   if (!(await findPath(settingsFile))?.isFile()) {
-    return fallback;
+    return {};
   }
   try {
     const settings = parseJson(await readFile(settingsFile, "utf8"), "settings.json");
-    return isRecord(settings)
-      ? available.find(({ id }) => id === settings.selectedConfigId) ?? fallback
-      : fallback;
+    return isRecord(settings) ? settings : {};
   } catch (error) {
     if (!(error instanceof StorageError) && getErrorCode(error) !== "ENOENT") {
       throw error;
     }
-    return fallback;
+    return {};
   }
+}
+
+let pendingSettingsWrite = Promise.resolve();
+
+function updateSettings(changes: { selectedConfigId: string } | { roundingMode: RoundingMode | null }): Promise<void> {
+  const write = pendingSettingsWrite.then(async () => {
+    const settings = await readSettings();
+    await mkdir(dataDirectory, { recursive: true });
+    await writeAtomically(settingsFile, jsonText({ ...settings, ...changes }));
+  });
+  pendingSettingsWrite = write.catch(() => {});
+  return write;
+}
+
+export async function getRoundingMode(): Promise<RoundingMode | null> {
+  const { roundingMode } = await readSettings();
+  return roundingMode === 0 || roundingMode === 1 || roundingMode === 2 ? roundingMode : null;
+}
+
+export function saveRoundingMode(roundingMode: RoundingMode | null): Promise<void> {
+  return updateSettings({ roundingMode });
+}
+
+export async function getSelectedConfig(configs?: readonly ConfigSummary[]): Promise<ConfigSummary | null> {
+  const [available, settings] = await Promise.all([configs ?? listConfigs(), readSettings()]);
+  return available.find(({ id }) => id === settings.selectedConfigId)
+    ?? available.find(({ id }) => id === "gunter")
+    ?? available.find(({ id }) => id === "default") ?? available[0] ?? null;
 }
 
 export async function selectConfig(id: string): Promise<ConfigSummary> {
   const { summary } = await loadConfig(id);
-  await writeAtomically(settingsFile, jsonText({ selectedConfigId: summary.id }));
+  await updateSettings({ selectedConfigId: summary.id });
   return summary;
 }
 
@@ -423,7 +474,7 @@ export async function importConfig(id: string, uploads: readonly { name: string;
     await rm(staging, { recursive: true, force: true });
   }
   try {
-    await writeAtomically(settingsFile, jsonText({ selectedConfigId: folder }));
+    await updateSettings({ selectedConfigId: folder });
   } catch (error) {
     for (const name of summary.files) await rm(join(destination, name), { force: true });
     await rmdir(destination);

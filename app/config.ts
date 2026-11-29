@@ -1,5 +1,7 @@
+import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "./math";
+
 export const CONFIG_FILE_NAMES = [
-  "casts.json", "Casts", "Class.json", "Race.json", "Effects.json", "TypesDamage.json", "urls.json",
+  "casts.json", "Casts", "Class.json", "Race.json", "Effects.json", "TypesDamage.json", "urls.json", "main.json", "traits.json",
 ] as const;
 
 export type ConfigFileName = (typeof CONFIG_FILE_NAMES)[number];
@@ -26,6 +28,7 @@ export interface ConfigIdentity {
   abilities: ConfigAbility[];
   branches: ConfigBranch[];
   spellSlots: number;
+  healthMultiplier: number;
 }
 
 export interface ReferenceBook {
@@ -48,6 +51,21 @@ export function getSpellSlots(classes: readonly ConfigIdentity[], value: string)
   return findConfigIdentity(classes, value)?.spellSlots ?? 0;
 }
 
+export function calculateMaxHealth(
+  constitution: number,
+  level: number,
+  classes: readonly ConfigIdentity[],
+  className: string,
+  roundingMode: RoundingMode = DEFAULT_ROUNDING_MODE,
+): number {
+  const levelBonus = Divide(level, 10, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+  const levelFactor = Add(1, levelBonus, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+  const baseHealth = Multiply(Multiply(constitution, 10), levelFactor, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+  const multiplier = findConfigIdentity(classes, className)?.healthMultiplier ?? 1;
+  const maximum = Multiply(baseHealth, multiplier, roundingMode);
+  return Number.isFinite(maximum) ? maximum : Add(baseHealth, 0, roundingMode);
+}
+
 export interface ConfigSummary {
   id: string;
   files: ConfigFileName[];
@@ -57,4 +75,12 @@ export interface ConfigSummary {
   effectsCount: number;
   damageTypesCount: number;
   ruleLinksCount: number;
+}
+
+export interface ConfigTrait {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  prerequisites: string;
 }

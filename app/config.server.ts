@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import {
   CONFIG_FILE_NAMES, getConfigFileName,
   type ConfigAbility, type ConfigBranch, type ConfigFileName, type ConfigIdentity, type ConfigSummary,
-  type ReferenceBook,
+  type ReferenceBook, type ConfigTrait,
 } from "./config";
+import type { RoundingMode } from "./math";
 import type { Spell } from "./model";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
 
@@ -22,6 +23,8 @@ export interface LoadedConfig {
   damageTypes: ConfigRecord[];
   ruleLinks: ConfigRecord[];
   referenceBooks: ReferenceBook[];
+  traits: ConfigTrait[];
+  roundingMode?: RoundingMode;
 }
 
 export const MAX_CONFIG_BYTES = 5 * 1024 * 1024;
@@ -53,7 +56,7 @@ function recordsFromJson(files: ConfigFiles, filename: ConfigFileName): ConfigRe
   if (Array.isArray(value) && value.every((record) => isRecord(record) && typeof record.name === "string" && record.name.trim())) {
     return value;
   }
-  if (filename !== "casts.json" && isRecord(value)) {
+  if (filename !== "casts.json" && filename !== "traits.json" && isRecord(value)) {
     const entries = Object.entries(value);
     const valid = entries.every(([name, legacy]) => name.trim() && (filename === "urls.json"
       ? typeof legacy === "string" || isRecord(legacy)
@@ -126,6 +129,11 @@ function numeric(value: unknown): number | null {
 function spellSlots(value: unknown): number {
   const count = numeric(value);
   return count !== null && count >= 0 && Number.isSafeInteger(count) ? count : 0;
+}
+
+function healthMultiplier(value: unknown): number {
+  const multiplier = numeric(value);
+  return multiplier !== null && multiplier >= 0 ? multiplier : 1;
 }
 
 function legacyRecords(value: unknown): ConfigRecord[] {
@@ -234,6 +242,7 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
     const oid = isRecord(entry._id) ? text(entry._id.$oid) : text(entry._id);
     const id = text(entry.slug) || oid || name;
     const legacy = legacyRecords(entry.legacy);
+    const legacyHealthMultiplier = legacy.find((record) => record["МножительХП"] !== undefined)?.["МножительХП"];
     const branches = legacy.length > 0
       ? legacy.flatMap((record) => legacyBranches(record["Ветви"]))
       : records(entry.branches).map((branch) => ({
@@ -252,6 +261,7 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
         : abilities(entry.abilities),
       branches,
       spellSlots: spellSlots(entry.spell_slots ?? legacy.find((record) => record.spell_slots !== undefined)?.spell_slots),
+      healthMultiplier: healthMultiplier(entry.health_multiplier ?? legacyHealthMultiplier),
     };
   });
 }
@@ -274,7 +284,26 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
   const damageTypes = recordsFromJson(files, "TypesDamage.json");
   const ruleLinks = recordsFromJson(files, "urls.json");
 
+  const general = files["main.json"] === undefined ? {} : parseJson(files["main.json"], "main.json");
+  if (!isRecord(general)) throw new StorageError("main.json must contain a configuration object.");
+  const rounding = isRecord(general.rounding_rules) ? general.rounding_rules.default_mode : undefined;
+  const roundingMode = rounding === 0 || rounding === 1 || rounding === 2 ? rounding : undefined;
+  const entries = recordsFromJson(files, "traits.json").sort((a, b) => (numeric(a.sort_order) ?? 0) - (numeric(b.sort_order) ?? 0));
+  if (entries.some((entry) => entry.prerequisites_markdown != null && typeof entry.prerequisites_markdown !== "string")) {
+    throw new StorageError("Trait prerequisites must be Markdown text.");
+  }
+  const traits = entries.map((entry): ConfigTrait => ({
+    id: spellId(entry) || createHash("sha256").update(JSON.stringify([entry.category, entry.name])).digest("hex"),
+    name: text(entry.name).trim(),
+    category: text(entry.category).trim(),
+    description: text(entry.rich_description),
+    prerequisites: text(entry.prerequisites_markdown),
+  }));
+  if (new Set(traits.map(({ id }) => id)).size !== traits.length) {
+    throw new StorageError("Trait IDs must be unique.");
+  }
   return {
+    traits, roundingMode,
     summary: {
       id,
       files: filenames,

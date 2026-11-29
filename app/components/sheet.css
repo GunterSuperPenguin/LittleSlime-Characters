@@ -90,7 +90,8 @@ td.sheet-roll-cell {
 }
 
 .inventory-cell-item {
-  width: 35%;
+  width: 40%;
+  min-width: 18rem;
   overflow-wrap: anywhere;
 }
 
@@ -122,4 +123,15 @@ td.sheet-roll-cell {
   .sheet-score {
     padding: 0.625rem;
   }
+}
+
+.inventory-item-name {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.inventory-item-name:hover {
+  color: var(--slime-accent);
+  text-decoration: underline;
 }

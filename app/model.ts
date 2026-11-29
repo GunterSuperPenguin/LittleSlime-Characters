@@ -1,7 +1,14 @@
+import { DEFAULT_ROUNDING_MODE, Divide, Subtract, type RoundingMode } from "./math";
+
 export const ATTRIBUTE_MIN = 5;
 export const ATTRIBUTE_MAX = 20;
 export const SKILL_MIN = 3;
 export const SKILL_MAX = 30;
+
+export function formatRollModifier(score: number, roundingMode: RoundingMode = DEFAULT_ROUNDING_MODE): string {
+  const roll = Divide(Subtract(score, 10), 2, roundingMode);
+  return roll >= 0 ? `+${roll}` : String(roll);
+}
 
 export const ATTRIBUTES = [
   { key: "strength", label: "Strength", shortLabel: "STR" },
@@ -72,7 +79,7 @@ export const SKILL_GROUPS = [
 export type SkillKey = (typeof SKILL_GROUPS)[number]["skills"][number]["key"];
 
 export const ITEM_CATEGORIES = ["Gear", "Weapon", "Armor", "Consumable", "Treasure", "Other"];
-export const ITEM_QUALITIES = ["None", "Proto", "Poor", "Standard", "High", "Excellent", "Masterwork", "Mythic"];
+export const ITEM_QUALITIES = ["None", "Proto", "Poor", "Standard", "High", "Magnificent", "Masterful", "Mythic"];
 
 export interface InventoryItem {
   id: string;
@@ -88,6 +95,8 @@ export interface InventoryItem {
   piercing: number;
   bludgeoning: number;
   severity: number;
+  cooldown: number;
+  axeBlade: boolean;
 }
 
 export interface CustomAbility {
@@ -120,6 +129,14 @@ export interface JournalNote {
   fontFamily: (typeof JOURNAL_FONTS)[number];
 }
 
+export const COMBAT_FIELDS = [
+  { key: "attack", label: "Attack roll" },
+  { key: "actions", label: "Actions" },
+  { key: "counter_actions", label: "Counteractions" },
+  { key: "kd", label: "CD" },
+  { key: "helmet_kd", label: "Head CD" },
+] as const;
+
 export interface Character {
   id: string;
   name: string;
@@ -127,13 +144,18 @@ export interface Character {
   characterClass: string;
   level: number;
   health: number;
-  maxHealth: number;
+  attack?: number | null;
+  actions?: number | null;
+  counter_actions?: number | null;
+  kd?: number | null;
+  helmet_kd?: number | null;
   attributes: Record<AttributeKey, number>;
   skills: Record<SkillKey, number>;
   inventory: InventoryItem[];
   abilities: CustomAbility[];
+  backstoryId: string | null;
+  traitIds: string[];
   journal: JournalNote[];
   spells: Spell[];
   activeSpellIds: string[];
 }
-

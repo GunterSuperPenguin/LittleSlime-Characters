@@ -1,13 +1,14 @@
 {
+  "backstoryId": null,
+  "traitIds": [],
   "id": "mira-vale",
   "name": "Mira Vale",
   "ancestry": "Гифф",
-  "characterClass": "Друид",
-  "level": 1,
-  "health": 22,
-  "maxHealth": 24,
+  "characterClass": "Маг",
+  "level": 10,
+  "health": 130,
   "attributes": {
-    "strength": 12,
+    "strength": 20,
     "dexterity": 16,
     "constitution": 13,
     "intelligence": 10,
@@ -15,7 +16,7 @@
     "charisma": 7
   },
   "skills": {
-    "athletics": 12,
+    "athletics": 22,
     "acrobatics": 14,
     "sleightOfHand": 10,
     "stealth": 16,
@@ -47,13 +48,13 @@
       "category": "Weapon",
       "quantity": 1,
       "weight": 18,
-      "equipped": true,
+      "equipped": false,
       "description": "An ashwood hunting bow with a wrapped grip.",
-      "quality": "High",
+      "quality": "Mythic",
       "armorClass": 0,
-      "slashing": 0,
+      "slashing": 100,
       "piercing": 6,
-      "bludgeoning": 0,
+      "bludgeoning": 200,
       "severity": 1
     },
     {
@@ -62,7 +63,7 @@
       "category": "Armor",
       "quantity": 1,
       "weight": 42,
-      "equipped": true,
+      "equipped": false,
       "description": "Supple leather reinforced at the shoulders.",
       "quality": "Standard",
       "armorClass": 3,
@@ -126,5 +127,49 @@
       "fontSize": 16,
       "fontFamily": "sans"
     }
+  ],
+  "spells": [
+    {
+      "id": "6afee608cbcdaa232ab36b19",
+      "name": "Элементальный снаряд",
+      "description": "Наносит **50 хп урона стихией** на расстоянии **до 5-ти палок**.",
+      "level": 0,
+      "school": "cantrip",
+      "type": "standard",
+      "damage": 50
+    },
+    {
+      "id": "4f8390632e1314e4e938bf8a",
+      "name": "Освещающий луч",
+      "description": "**Поток яркого света**, освещает пространство.",
+      "level": 0,
+      "school": "cantrip",
+      "type": "standard",
+      "damage": 0
+    },
+    {
+      "id": "88fbfa7fff03656efc6e6b63",
+      "name": "Малая пиромантия",
+      "description": "Возможность **поджечь что-то без кремния или спичек**, в т.ч. одежду или стрелы. Огонь выглядит как пламя свечки и кастуется из руки.",
+      "level": 0,
+      "school": "cantrip",
+      "type": "standard",
+      "damage": 0
+    },
+    {
+      "id": "4b27805980f78f22d3942ef9",
+      "name": "Животный язык",
+      "description": "Нужен физический контакт. Возможность понимать и говорить с дикими и домашними животными на расстоянии **до 3-х палок**.",
+      "level": 0,
+      "school": "cantrip",
+      "type": "standard",
+      "damage": 0
+    }
+  ],
+  "activeSpellIds": [
+    "6afee608cbcdaa232ab36b19",
+    "4f8390632e1314e4e938bf8a",
+    "4b27805980f78f22d3942ef9",
+    "88fbfa7fff03656efc6e6b63"
   ]
 }

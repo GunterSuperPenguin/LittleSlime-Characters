@@ -1,5 +1,6 @@
 import {
   Badge,
+  UnstyledButton,
   Button,
   Checkbox,
   Group,
@@ -18,12 +19,15 @@ import {
 } from "@mantine/core";
 import { Package, Plus, Scale, Shield } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "../math";
+import { calculateItemStats } from "../item-stats";
 import { ITEM_CATEGORIES, ITEM_QUALITIES, type Character, type InventoryItem } from "../model";
 import "./sheet.css";
 
 type InventoryProps = {
   character: Character;
   onChange: (character: Character) => void;
+  roundingMode: RoundingMode;
 };
 
 const numberFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
@@ -34,6 +38,7 @@ const combatFields = [
   { key: "bludgeoning", label: "Bludgeoning" },
   { key: "armorClass", label: "Armor class" },
   { key: "severity", label: "Severity" },
+  { key: "cooldown", label: "Base cooldown" },
 ] as const;
 
 function newItem(): InventoryItem {
@@ -51,6 +56,8 @@ function newItem(): InventoryItem {
     piercing: 0,
     bludgeoning: 0,
     severity: 0,
+    cooldown: 0,
+    axeBlade: false,
   };
 }
 
@@ -85,6 +92,7 @@ function ItemEditor({
     const bludgeoning = readNumber(data, "bludgeoning");
     const armorClass = readNumber(data, "armorClass");
     const severity = readNumber(data, "severity");
+    const cooldown = readNumber(data, "cooldown");
 
     if (!name) {
       setError("Enter an item name.");
@@ -94,7 +102,7 @@ function ItemEditor({
       setError("Enter a valid quantity of at least one and a valid weight of zero or more.");
       return;
     }
-    if ([slashing, piercing, bludgeoning, armorClass, severity].some((value) => !Number.isSafeInteger(value) || value < 0)) {
+    if ([slashing, piercing, bludgeoning, armorClass, severity, cooldown].some((value) => !Number.isSafeInteger(value) || value < 0)) {
       setError("Enter a whole number of zero or more for each combat stat.");
       return;
     }
@@ -109,6 +117,8 @@ function ItemEditor({
       bludgeoning,
       armorClass,
       severity,
+      cooldown,
+      axeBlade: data.has("axeBlade"),
       category: String(data.get("category")),
       quality: String(data.get("quality")),
       equipped: data.has("equipped"),
@@ -127,6 +137,7 @@ function ItemEditor({
             <NumberInput name="quantity" label="Quantity" defaultValue={item.quantity} min={1} max={Number.MAX_SAFE_INTEGER} allowNegative={false} allowDecimal={false} required />
             <NumberInput name="weight" label="Unit weight" defaultValue={item.weight} min={0} max={Number.MAX_SAFE_INTEGER} allowNegative={false} required />
           </SimpleGrid>
+          <Checkbox name="axeBlade" label="Axe blade" defaultChecked={item.axeBlade} />
           <Checkbox name="equipped" label="Equipped" defaultChecked={item.equipped} />
           <Textarea name="description" label="Description" defaultValue={item.description} maxLength={4000} autosize minRows={2} maxRows={5} />
 
@@ -153,13 +164,21 @@ function ItemEditor({
   );
 }
 
-export function Inventory({ character, onChange }: InventoryProps) {
+export function Inventory({ character, onChange, roundingMode }: InventoryProps) {
   const [editor, setEditor] = useState<{ item: InventoryItem; isNew: boolean } | null>(null);
-  const weight = character.inventory.reduce((sum, item) => sum + item.weight * item.quantity, 0);
-  const capacity = character.attributes.strength * 30;
-  const quantity = character.inventory.reduce((sum, item) => sum + item.quantity, 0);
+  const [descriptionId, setDescriptionId] = useState<string | null>(null);
+  const describedItem = character.inventory.find(({ id }) => id === descriptionId);
+  const totalWeight = character.inventory.reduce((sum, item) => {
+    const itemWeight = Multiply(item.weight, item.quantity, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+    return Add(sum, itemWeight, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+  }, 0);
+  const weight = Add(totalWeight, 0, roundingMode, 3);
+  const capacity = Multiply(character.attributes.strength, 40, roundingMode);
+  const quantity = character.inventory.reduce((sum, item) => Add(sum, item.quantity, roundingMode), 0);
   const equipped = character.inventory.filter((item) => item.equipped).length;
   const isOverCapacity = weight > capacity;
+  const loadFraction = Divide(weight, capacity, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+  const loadPercent = Math.min(Multiply(loadFraction, 100, roundingMode, 2), 100);
 
   function updateItem(updated: InventoryItem, isNew = false) {
     const inventory = isNew
@@ -179,7 +198,7 @@ export function Inventory({ character, onChange }: InventoryProps) {
           <Text className="inventory-metric-value" fw={700}>
             {numberFormat.format(weight)} <Text span size="sm" className="sheet-muted">/ {capacity}</Text>
           </Text>
-          <Progress aria-label="Carry capacity used" color={isOverCapacity ? "red.5" : "violet.4"} value={Math.min(weight / capacity * 100, 100)} size="sm" mt="sm" />
+          <Progress aria-label="Carry capacity used" color={isOverCapacity ? "red.5" : "violet.4"} value={loadPercent} size="sm" mt="sm" />
           {isOverCapacity && <Text size="xs" c="red.4" mt={6}>Over capacity</Text>}
         </Paper>
         <Paper className="sheet-panel inventory-metric" withBorder p="md">
@@ -209,7 +228,7 @@ export function Inventory({ character, onChange }: InventoryProps) {
           {character.inventory.length === 0 ? (
             <Text className="sheet-muted" ta="center" py="xl">This character has no items.</Text>
           ) : (
-            <Table.ScrollContainer minWidth={680} type="native">
+            <Table.ScrollContainer minWidth={1600} type="native" pos="relative">
               <Table aria-label="Inventory items" className="inventory-table" horizontalSpacing="md" verticalSpacing="sm">
                 <Table.Thead>
                   <Table.Tr>
@@ -218,37 +237,66 @@ export function Inventory({ character, onChange }: InventoryProps) {
                     <Table.Th scope="col" className="inventory-cell-number">Quantity</Table.Th>
                     <Table.Th scope="col" className="inventory-cell-number">Unit weight</Table.Th>
                     <Table.Th scope="col" className="inventory-cell-equipped">Equipped</Table.Th>
+                    {["Axe blade", "Slashing", "Piercing", "Bludgeoning", "Armor class", "Severity", "Base cooldown", "Cooldown", "Strength required", "Roll penalty", "Weight damage", "Total damage", "Critical damage (roll 20)"].map((label) => (
+                      <Table.Th key={label} scope="col">{label}</Table.Th>
+                    ))}
                     <Table.Th scope="col"><span className="sheet-visually-hidden">Actions</span></Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {character.inventory.map((item) => (
-                    <Table.Tr key={item.id}>
-                      <Table.Th scope="row" className="inventory-cell-item">
-                        <Text fw={600} size="sm">{item.name}</Text>
-                        {item.quality !== "None" && <Text className="sheet-muted" size="xs">{item.quality}</Text>}
-                      </Table.Th>
-                      <Table.Td><Badge variant="light" size="sm" color="violet.3">{item.category}</Badge></Table.Td>
-                      <Table.Td className="inventory-cell-number">{numberFormat.format(item.quantity)}</Table.Td>
-                      <Table.Td className="inventory-cell-number">{numberFormat.format(item.weight)}</Table.Td>
-                      <Table.Td className="inventory-cell-equipped">
-                        <Checkbox
-                          aria-label={`Equip ${item.name}`}
-                          checked={item.equipped}
-                          onChange={(event) => updateItem({ ...item, equipped: event.currentTarget.checked })}
-                        />
-                      </Table.Td>
-                      <Table.Td className="inventory-cell-action">
-                        <Button variant="subtle" size="compact-sm" aria-label={`Edit ${item.name}`} onClick={() => setEditor({ item, isNew: false })}>Edit</Button>
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
+                  {character.inventory.map((item) => {
+                    const stats = calculateItemStats(item, character.attributes.strength, roundingMode);
+                    return (
+                      <Table.Tr key={item.id}>
+                        <Table.Th scope="row" className="inventory-cell-item">
+                          <UnstyledButton className="inventory-item-name" onClick={() => setDescriptionId(item.id)}>
+                            {item.name}
+                          </UnstyledButton>
+                          <Text className="sheet-muted" size="xs">{item.quality}</Text>
+                        </Table.Th>
+                        <Table.Td><Badge variant="light" size="sm" color="violet.3">{item.category}</Badge></Table.Td>
+                        <Table.Td className="inventory-cell-number">{numberFormat.format(item.quantity)}</Table.Td>
+                        <Table.Td className="inventory-cell-number">{numberFormat.format(item.weight)}</Table.Td>
+                        <Table.Td className="inventory-cell-equipped">
+                          <Checkbox
+                            aria-label={`Equip ${item.name}`}
+                            checked={item.equipped}
+                            onChange={(event) => updateItem({ ...item, equipped: event.currentTarget.checked })}
+                          />
+                        </Table.Td>
+                        <Table.Td>{item.axeBlade ? "Yes" : "No"}</Table.Td>
+                        <Table.Td>{stats.slashing} ({item.slashing} base)</Table.Td>
+                        <Table.Td>{stats.piercing} ({item.piercing} base)</Table.Td>
+                        <Table.Td>{stats.bludgeoning} ({item.bludgeoning} base)</Table.Td>
+                        <Table.Td>{item.armorClass}</Table.Td>
+                        <Table.Td>{item.severity}</Table.Td>
+                        <Table.Td>{item.cooldown}</Table.Td>
+                        <Table.Td>{stats.cooldown}</Table.Td>
+                        <Table.Td>{numberFormat.format(stats.requiredStrength)}</Table.Td>
+                        <Table.Td>{stats.penalty}</Table.Td>
+                        <Table.Td>{stats.weightDamage}</Table.Td>
+                        <Table.Td>{stats.damage}</Table.Td>
+                        <Table.Td>{stats.critical}</Table.Td>
+                        <Table.Td className="inventory-cell-action">
+                          <Button variant="subtle" size="compact-sm" aria-label={`Edit ${item.name}`} onClick={() => setEditor({ item, isNew: false })}>Edit</Button>
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
                 </Table.Tbody>
               </Table>
             </Table.ScrollContainer>
           )}
         </Paper>
       </section>
+
+      {describedItem && (
+        <Modal opened onClose={() => setDescriptionId(null)} title={describedItem.name} centered>
+          <Text style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {describedItem.description || "No description."}
+          </Text>
+        </Modal>
+      )}
 
       {editor && (
         <ItemEditor
