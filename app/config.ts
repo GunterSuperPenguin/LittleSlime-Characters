@@ -34,6 +34,13 @@ export type CharacterScore = {
 };
 export type CharacterScores = Record<ScoreKey, CharacterScore>;
 
+export interface ConfigRaceMovement {
+  baseStickLength: number | null;
+  stickLengthMultiplier: number;
+  actions: number | null;
+  counteraction: number | null;
+}
+
 export interface ConfigIdentity {
   id: string;
   name: string;
@@ -43,6 +50,7 @@ export interface ConfigIdentity {
   spellSlots: number;
   healthMultiplier: number;
   statModifiers: ScoreModifiers;
+  movement?: ConfigRaceMovement;
 }
 
 export interface ReferenceBook {

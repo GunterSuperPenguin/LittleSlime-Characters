@@ -8,7 +8,7 @@ import { traitBlock } from "./traits";
 import { type RoundingMode } from "./math";
 import {
   ATTRIBUTES,
-  COMBAT_FIELDS,
+  EDITABLE_COMBAT_FIELDS,
   ATTRIBUTE_MAX,
   ATTRIBUTE_MIN,
   ITEM_CATEGORIES,
@@ -33,6 +33,7 @@ const charactersDirectory = join(dataDirectory, "characters");
 const configsDirectory = join(dataDirectory, "configs");
 const settingsFile = join(dataDirectory, "settings.json");
 const skills = SKILL_GROUPS.flatMap(({ skills }) => [...skills]);
+const legacyCombatFields = ["attack", "actions", "counter_actions"] as const;
 
 function getErrorCode(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
@@ -188,8 +189,8 @@ function readCharacter(value: unknown): Character {
     ancestry: readText(value.ancestry, "Раса", 100),
     characterClass: readText(value.characterClass, "Класс", 100),
     level: readNumber(value.level, "Уровень", 1, 999),
-    ...Object.fromEntries(COMBAT_FIELDS.map(({ key, label }) => [key,
-      value[key] == null ? null : readNumber(value[key], label, key === "attack" ? Number.MIN_SAFE_INTEGER : 0, Number.MAX_SAFE_INTEGER),
+    ...Object.fromEntries(EDITABLE_COMBAT_FIELDS.map(({ key, label }) => [key,
+      value[key] == null ? null : readNumber(value[key], label, 0, Number.MAX_SAFE_INTEGER),
     ])),
     health: readNumber(value.health, "Текущие ХП", Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
     attributes: readScores(value.attributes, ATTRIBUTES, ATTRIBUTE_MIN, ATTRIBUTE_MAX),
@@ -308,13 +309,18 @@ export async function getVersion(): Promise<string> {
   return (await readFile(join(appDirectory, "version.txt"), "utf8")).trim();
 }
 
-export async function loadCharacter(id: string): Promise<Character> {
-  const { path } = await findDataFile(charactersDirectory, id, "main.json");
-  const character = readCharacter(parseJson(await readFile(path, "utf8"), "main.json"));
+async function readCharacterFile(path: string, id: string) {
+  const stored = parseJson(await readFile(path, "utf8"), "main.json");
+  const character = readCharacter(stored);
   if (character.id !== id) {
     throw new StorageError("Идентификатор персонажа должен совпадать с именем его папки.");
   }
-  return character;
+  return { character, stored };
+}
+
+export async function loadCharacter(id: string): Promise<Character> {
+  const { path } = await findDataFile(charactersDirectory, id, "main.json");
+  return (await readCharacterFile(path, id)).character;
 }
 
 export async function listCharacters(): Promise<Pick<Character, "id" | "name">[]> {
@@ -350,7 +356,7 @@ export async function createCharacter(name: string): Promise<Character> {
 export async function saveCharacter(value: unknown): Promise<Character> {
   const character = readCharacter(value);
   const { path } = await findDataFile(charactersDirectory, character.id, "main.json");
-  const previous = await loadCharacter(character.id);
+  const { character: previous, stored } = await readCharacterFile(path, character.id);
   const addedTraits = character.traitIds.filter((id) => !previous.traitIds.includes(id));
   const changedBackstory = character.backstoryId !== null && character.backstoryId !== previous.backstoryId;
   if (character.activeSpellIds.length > 0 || addedTraits.length || changedBackstory) {
@@ -376,7 +382,11 @@ export async function saveCharacter(value: unknown): Promise<Character> {
     const slots = getSpellSlots(config?.classes ?? [], character.characterClass);
     character.activeSpellIds = character.activeSpellIds.slice(0, slots);
   }
-  await writeAtomically(path, jsonText(character));
+  // Preserve old character data without accepting updates to fields now driven by the race.
+  const legacyCombat = isRecord(stored)
+    ? Object.fromEntries(legacyCombatFields.filter((key) => Object.hasOwn(stored, key)).map((key) => [key, stored[key]]))
+    : {};
+  await writeAtomically(path, jsonText({ ...character, ...legacyCombat }));
   return character;
 }
 

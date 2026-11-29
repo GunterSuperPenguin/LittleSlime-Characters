@@ -14,9 +14,9 @@ import { Magic } from "../components/Magic";
 import { ReferenceBooks } from "../components/ReferenceBooks";
 import { SidebarStats, StatsTable } from "../components/SidebarStats";
 import { calculateCharacterScores, calculateMaxHealth, findConfigIdentity, getSpellSlots, normalizeConfigIdentity } from "../config";
-import { DEFAULT_ROUNDING_MODE, Multiply, type RoundingMode } from "../math";
+import { CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Multiply, type RoundingMode } from "../math";
 import { healthStatus } from "../health";
-import { COMBAT_FIELDS, type Character } from "../model";
+import { EDITABLE_COMBAT_FIELDS, type Character } from "../model";
 import {
   createCharacter, getRoundingMode, getSelectedConfig, getVersion, importConfig, listCharacters, listConfigs,
   loadCharacter, loadConfig, MAX_CONFIG_BYTES, saveCharacter, saveRoundingMode, selectConfig, StorageError,
@@ -152,6 +152,7 @@ const dialogClassNames = {
 };
 
 const filePluralRules = new Intl.PluralRules("ru");
+const combatNumberFormat = new Intl.NumberFormat("ru", { maximumSignificantDigits: 15 });
 
 function fileCount(count: number) {
   const plural = filePluralRules.select(count);
@@ -445,6 +446,18 @@ export default function Workbench() {
   const className = draft?.characterClass ?? "";
   const configuredClass = findConfigIdentity(classes, className);
   const configuredRace = draft ? findConfigIdentity(races, draft.ancestry) : undefined;
+  const movement = configuredRace?.movement;
+  const turnLength = movement?.baseStickLength != null
+    ? Multiply(movement.baseStickLength, movement.stickLengthMultiplier, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION)
+    : null;
+  const configuredCombat = [
+    { label: "Длина хода", value: turnLength },
+    { label: "Действия", value: movement?.actions ?? null },
+    { label: "Контрдействия", value: movement?.counteraction ?? null },
+  ].map(({ label, value }) => ({
+    label,
+    value: value !== null && Number.isFinite(value) ? combatNumberFormat.format(value) : "—",
+  }));
   const scores = draft ? calculateCharacterScores(draft, configuredRace, configuredClass) : null;
   const maxHealth = draft && scores ? calculateMaxHealth(scores.constitution.value, draft.level, classes, className, roundingMode) : 0;
   const magicalTriad = [className, ...(configuredClass?.aliases ?? [])].some((name) =>
@@ -521,7 +534,10 @@ export default function Workbench() {
                 </div>
                 <section className="workbench-combat" aria-label="Боевые характеристики">
                   <dl className="workbench-combat-values">
-                    {COMBAT_FIELDS.map(({ key, label }) => (
+                    {configuredCombat.map(({ label, value }) => (
+                      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                    ))}
+                    {EDITABLE_COMBAT_FIELDS.map(({ key, label }) => (
                       <div key={key}><dt>{label}</dt><dd>{draft[key] ?? "—"}</dd></div>
                     ))}
                     <div><dt>Ментальное КД</dt><dd>{mentalCd}</dd></div>
@@ -565,7 +581,7 @@ export default function Workbench() {
             {draft && scores && (
               <>
                 <Tabs.Panel value="characteristics">
-                  <Characteristics key={draft.id} character={draft} scores={scores} onChange={editCharacter} classes={classes} races={races} roundingMode={roundingMode} />
+                  <Characteristics key={draft.id} character={draft} scores={scores} configuredCombat={configuredCombat} onChange={editCharacter} classes={classes} races={races} roundingMode={roundingMode} />
                 </Tabs.Panel>
                 <Tabs.Panel value="inventory">
                   <Inventory key={draft.id} character={draft} strength={scores.strength.value} onChange={editCharacter} roundingMode={roundingMode} />

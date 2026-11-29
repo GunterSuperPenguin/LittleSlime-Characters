@@ -131,10 +131,7 @@ export interface JournalNote {
   fontFamily: (typeof JOURNAL_FONTS)[number];
 }
 
-export const COMBAT_FIELDS = [
-  { key: "attack", label: "Ролл атаки" },
-  { key: "actions", label: "Действия" },
-  { key: "counter_actions", label: "Контрдействия" },
+export const EDITABLE_COMBAT_FIELDS = [
   { key: "kd", label: "КД" },
   { key: "helmet_kd", label: "КД головы" },
 ] as const;
@@ -146,9 +143,6 @@ export interface Character {
   characterClass: string;
   level: number;
   health: number;
-  attack?: number | null;
-  actions?: number | null;
-  counter_actions?: number | null;
   kd?: number | null;
   helmet_kd?: number | null;
   attributes: Record<AttributeKey, number>;

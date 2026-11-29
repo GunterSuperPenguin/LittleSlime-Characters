@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   CONFIG_FILE_NAMES, getConfigFileName, normalizeConfigIdentity,
-  type ConfigAbility, type ConfigBranch, type ConfigFileName, type ConfigIdentity, type ConfigSummary,
+  type ConfigAbility, type ConfigBranch, type ConfigFileName, type ConfigIdentity, type ConfigRaceMovement, type ConfigSummary,
   type ReferenceBook, type ConfigTrait, type ScoreKey, type ScoreModifiers,
 } from "./config";
 import type { RoundingMode } from "./math";
@@ -126,18 +126,36 @@ function numeric(value: unknown): number | null {
   return typeof number === "number" && Number.isFinite(number) ? number : null;
 }
 
-function spellSlots(value: unknown): number {
+function nonnegativeCount(value: unknown): number | null {
   const count = numeric(value);
-  return count !== null && count >= 0 && Number.isSafeInteger(count) ? count : 0;
+  return count !== null && count >= 0 && Number.isSafeInteger(count) ? count : null;
 }
 
-function healthMultiplier(value: unknown): number {
-  const multiplier = numeric(value);
-  return multiplier !== null && multiplier >= 0 ? multiplier : 1;
+function spellSlots(value: unknown): number {
+  return nonnegativeCount(value) ?? 0;
+}
+
+function nonnegativeNumber(value: unknown): number | null {
+  const amount = numeric(value);
+  return amount !== null && amount >= 0 ? amount : null;
 }
 
 function legacyRecords(value: unknown): ConfigRecord[] {
   return isRecord(value) ? [value] : records(value);
+}
+
+function raceMovement(record: ConfigRecord, legacy: readonly ConfigRecord[]): ConfigRaceMovement {
+  function field(name: string, legacyName = name): unknown {
+    const legacyRecord = legacy.find((entry) => entry[name] != null || entry[legacyName] != null);
+    return record[name] ?? legacyRecord?.[name] ?? legacyRecord?.[legacyName];
+  }
+
+  return {
+    baseStickLength: nonnegativeNumber(field("base_stick_length", "основная_длина_палки")),
+    stickLengthMultiplier: nonnegativeNumber(field("stick_length_multiplier", "Множитель_палки")) ?? 1,
+    actions: nonnegativeCount(field("actions")),
+    counteraction: nonnegativeCount(field("counteraction")),
+  };
 }
 
 const modifierKeys = new Map<string, ScoreKey>([
@@ -280,7 +298,7 @@ function legacyBranches(value: unknown): ConfigBranch[] {
   })));
 }
 
-function identities(entries: ConfigRecord[]): ConfigIdentity[] {
+function identities(entries: ConfigRecord[], kind: "race" | "class"): ConfigIdentity[] {
   return entries.map((entry) => {
     const name = text(entry.name);
     const oid = isRecord(entry._id) ? text(entry._id.$oid) : text(entry._id);
@@ -308,8 +326,9 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
         : abilities(entry.abilities),
       branches,
       spellSlots: spellSlots(entry.spell_slots ?? legacy.find((record) => record.spell_slots !== undefined)?.spell_slots),
-      healthMultiplier: healthMultiplier(entry.health_multiplier ?? legacyHealthMultiplier),
+      healthMultiplier: nonnegativeNumber(entry.health_multiplier ?? legacyHealthMultiplier) ?? 1,
       statModifiers: statModifiers(modifiers),
+      ...(kind === "race" ? { movement: raceMovement(entry, legacy) } : {}),
     };
   });
 }
@@ -326,8 +345,8 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
   const classRecords = recordsFromJson(files, "Class.json");
   const raceRecords = recordsFromJson(files, "Race.json");
   const spells = normalizeSpells([...casts, ...classRecords.flatMap(embeddedSpells), ...raceRecords.flatMap(embeddedSpells)]);
-  const classes = identities(classRecords);
-  const races = identities(raceRecords);
+  const classes = identities(classRecords, "class");
+  const races = identities(raceRecords, "race");
   const effects = recordsFromJson(files, "Effects.json");
   const damageTypes = recordsFromJson(files, "TypesDamage.json");
   const ruleLinks = recordsFromJson(files, "urls.json");

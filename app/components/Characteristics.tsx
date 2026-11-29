@@ -17,7 +17,7 @@ import {
   ATTRIBUTE_MAX,
   ATTRIBUTE_MIN,
   ATTRIBUTES,
-  COMBAT_FIELDS,
+  EDITABLE_COMBAT_FIELDS,
   SKILL_GROUPS,
   SKILL_MAX,
   SKILL_MIN,
@@ -34,6 +34,7 @@ type CharacterProps = {
   classes: readonly ConfigIdentity[];
   races: readonly ConfigIdentity[];
   scores: CharacterScores;
+  configuredCombat: readonly { label: string; value: string }[];
   roundingMode: RoundingMode;
 };
 
@@ -110,7 +111,7 @@ export function CharacterHealth({ character, onChange, maxHealth, roundingMode, 
   );
 }
 
-export function Characteristics({ character, onChange, classes, races, scores, roundingMode }: CharacterProps) {
+export function Characteristics({ character, onChange, classes, races, scores, configuredCombat, roundingMode }: CharacterProps) {
   return (
     <Stack gap="xl">
       <SimpleGrid type="container" cols={{ base: 1, "33rem": 2 }} spacing="lg">
@@ -149,11 +150,14 @@ export function Characteristics({ character, onChange, classes, races, scores, r
         <Paper component="section" className="sheet-panel" withBorder p="md" aria-labelledby="combat-details-title">
           <Title className="sheet-title" order={2} id="combat-details-title" mb="sm">Боевые параметры</Title>
           <SimpleGrid type="container" cols={{ base: 1, "14rem": 2 }} spacing="sm">
-            {COMBAT_FIELDS.map(({ key, label }) => (
+            {configuredCombat.map(({ label, value }) => (
+              <TextInput key={label} label={label} value={value} readOnly />
+            ))}
+            {EDITABLE_COMBAT_FIELDS.map(({ key, label }) => (
               <NumberInput key={key} label={label} value={character[key] ?? ""} allowDecimal={false}
-                allowNegative={key === "attack"} max={Number.MAX_SAFE_INTEGER}
+                allowNegative={false} max={Number.MAX_SAFE_INTEGER}
                 onChange={(value) => {
-                  if (value === "" || (typeof value === "number" && Number.isSafeInteger(value) && (key === "attack" || value >= 0))) {
+                  if (value === "" || (typeof value === "number" && Number.isSafeInteger(value) && value >= 0)) {
                     onChange({ ...character, [key]: value === "" ? null : value });
                   }
                 }}
