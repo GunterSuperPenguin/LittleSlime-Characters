@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import {
-  CONFIG_FILE_NAMES, getConfigFileName,
+  CONFIG_FILE_NAMES, getConfigFileName, normalizeConfigIdentity,
   type ConfigAbility, type ConfigBranch, type ConfigFileName, type ConfigIdentity, type ConfigSummary,
-  type ReferenceBook, type ConfigTrait,
+  type ReferenceBook, type ConfigTrait, type ScoreKey, type ScoreModifiers,
 } from "./config";
 import type { RoundingMode } from "./math";
-import type { Spell } from "./model";
+import { ATTRIBUTES, SKILL_GROUPS, type Spell } from "./model";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
 
 type ConfigRecord = Record<string, unknown>;
@@ -35,13 +35,13 @@ export function collectConfigFiles(uploads: readonly { name: string; contents: s
     if (/^(license(?:\.md)?|readme\.md|database-schema\.drawio)$/i.test(name)) continue;
     const filename = getConfigFileName(name);
     if (!filename) {
-      throw new StorageError(`“${name}” is not a recognized configuration file.`);
+      throw new StorageError(`Неизвестный файл конфигурации «${name}».`);
     }
     if (files[filename] !== undefined) {
-      throw new StorageError(`Add only one copy of ${filename}.`);
+      throw new StorageError(`Добавьте только один файл ${filename}.`);
     }
     if (Buffer.byteLength(contents, "utf8") > MAX_CONFIG_BYTES) {
-      throw new StorageError(`${filename} must be 5 MiB or smaller.`, 413);
+      throw new StorageError(`Размер файла ${filename} не должен превышать 5 МиБ.`, 413);
     }
     files[filename] = contents;
   }
@@ -63,7 +63,7 @@ function recordsFromJson(files: ConfigFiles, filename: ConfigFileName): ConfigRe
       : Array.isArray(legacy) || isRecord(legacy)));
     if (valid) return entries.map(([name, legacy]) => ({ name, legacy }));
   }
-  throw new StorageError(`${filename} must contain named records.`);
+  throw new StorageError(`Файл ${filename} должен содержать именованные записи.`);
 }
 
 function legacyCast(line: string, isEmbedded = false): ConfigRecord | undefined {
@@ -89,7 +89,7 @@ function legacyCasts(contents: string): ConfigRecord[] {
     const spell = legacyCast(line);
     if (spell) return [spell];
     if (!line.replaceAll("|", "").trim()) return [];
-    throw new StorageError(`Casts has an invalid spell at line ${index + 1}.`);
+    throw new StorageError(`В файле Casts некорректная запись о заклинании в строке ${index + 1}.`);
   });
 }
 
@@ -138,6 +138,50 @@ function healthMultiplier(value: unknown): number {
 
 function legacyRecords(value: unknown): ConfigRecord[] {
   return isRecord(value) ? [value] : records(value);
+}
+
+const modifierKeys = new Map<string, ScoreKey>([
+  ["power", "strength"],
+  ["body-type", "constitution"],
+  // Legacy dnd-helper files use these labels, including misspellings.
+  ["медецина", "medicine"],
+  ["расcледование", "investigation"],
+  ["обращение-с-животными", "animalHandling"],
+  ["интелект", "intelligence"],
+  ["запгивание", "intimidation"],
+]);
+
+function registerModifierKey({ key, label, englishLabel }: { key: ScoreKey; label: string; englishLabel: string }) {
+  for (const name of [key, label, englishLabel]) {
+    modifierKeys.set(normalizeConfigIdentity(name), key);
+  }
+}
+
+ATTRIBUTES.forEach(registerModifierKey);
+SKILL_GROUPS.forEach(({ skills }) => skills.forEach(registerModifierKey));
+
+function modifierAmount(value: unknown): number {
+  const amount = numeric(value);
+  return amount !== null && Number.isSafeInteger(amount) ? amount : 0;
+}
+
+function statModifiers(source: unknown): ScoreModifiers {
+  const result: ScoreModifiers = {};
+  if (!isRecord(source)) return result;
+
+  for (const [name, modifier] of Object.entries(source)) {
+    const key = modifierKeys.get(normalizeConfigIdentity(name));
+    if (!key) continue;
+
+    // Legacy configurations store the score and roll adjustments as a pair.
+    const [scoreValue, rollValue] = Array.isArray(modifier)
+      ? modifier
+      : isRecord(modifier) ? [modifier.value, modifier.roll] : [];
+    const value = modifierAmount(scoreValue);
+    const roll = modifierAmount(rollValue);
+    if (value !== 0 || roll !== 0) result[key] = { value, roll };
+  }
+  return result;
 }
 
 function legacyBranchTiers(branch: unknown) {
@@ -243,6 +287,9 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
     const id = text(entry.slug) || oid || name;
     const legacy = legacyRecords(entry.legacy);
     const legacyHealthMultiplier = legacy.find((record) => record["МножительХП"] !== undefined)?.["МножительХП"];
+    const legacyModifiers = legacy.find((record) => record.stat_modifiers !== undefined || record["Статы_Стандарт"] !== undefined);
+    const modifiers = entry.stat_modifiers ?? legacyModifiers?.stat_modifiers
+      ?? legacyRecords(legacyModifiers?.["Статы_Стандарт"])[0];
     const branches = legacy.length > 0
       ? legacy.flatMap((record) => legacyBranches(record["Ветви"]))
       : records(entry.branches).map((branch) => ({
@@ -262,6 +309,7 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
       branches,
       spellSlots: spellSlots(entry.spell_slots ?? legacy.find((record) => record.spell_slots !== undefined)?.spell_slots),
       healthMultiplier: healthMultiplier(entry.health_multiplier ?? legacyHealthMultiplier),
+      statModifiers: statModifiers(modifiers),
     };
   });
 }
@@ -269,10 +317,10 @@ function identities(entries: ConfigRecord[]): ConfigIdentity[] {
 export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
   const filenames = CONFIG_FILE_NAMES.filter((filename) => files[filename] !== undefined);
   if (filenames.length === 0) {
-    throw new StorageError("Choose one or more configuration data files.");
+    throw new StorageError("Выберите хотя бы один файл конфигурации.");
   }
   if (files.Casts !== undefined && files["casts.json"] !== undefined) {
-    throw new StorageError("Choose either casts.json or the legacy Casts file.");
+    throw new StorageError("Выберите один из двух файлов: casts.json или Casts старого формата.");
   }
   const casts = files.Casts === undefined ? recordsFromJson(files, "casts.json") : legacyCasts(files.Casts);
   const classRecords = recordsFromJson(files, "Class.json");
@@ -285,12 +333,12 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
   const ruleLinks = recordsFromJson(files, "urls.json");
 
   const general = files["main.json"] === undefined ? {} : parseJson(files["main.json"], "main.json");
-  if (!isRecord(general)) throw new StorageError("main.json must contain a configuration object.");
+  if (!isRecord(general)) throw new StorageError("Файл main.json должен содержать объект конфигурации.");
   const rounding = isRecord(general.rounding_rules) ? general.rounding_rules.default_mode : undefined;
   const roundingMode = rounding === 0 || rounding === 1 || rounding === 2 ? rounding : undefined;
   const entries = recordsFromJson(files, "traits.json").sort((a, b) => (numeric(a.sort_order) ?? 0) - (numeric(b.sort_order) ?? 0));
   if (entries.some((entry) => entry.prerequisites_markdown != null && typeof entry.prerequisites_markdown !== "string")) {
-    throw new StorageError("Trait prerequisites must be Markdown text.");
+    throw new StorageError("Требования к чертам должны быть записаны в формате Markdown.");
   }
   const traits = entries.map((entry): ConfigTrait => ({
     id: spellId(entry) || createHash("sha256").update(JSON.stringify([entry.category, entry.name])).digest("hex"),
@@ -300,7 +348,7 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
     prerequisites: text(entry.prerequisites_markdown),
   }));
   if (new Set(traits.map(({ id }) => id)).size !== traits.length) {
-    throw new StorageError("Trait IDs must be unique.");
+    throw new StorageError("Идентификаторы черт должны быть уникальными.");
   }
   return {
     traits, roundingMode,

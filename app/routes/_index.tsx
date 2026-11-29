@@ -13,7 +13,7 @@ import { Journal } from "../components/Journal";
 import { Magic } from "../components/Magic";
 import { ReferenceBooks } from "../components/ReferenceBooks";
 import { SidebarStats, StatsTable } from "../components/SidebarStats";
-import { calculateMaxHealth, findConfigIdentity, getSpellSlots, normalizeConfigIdentity } from "../config";
+import { calculateCharacterScores, calculateMaxHealth, findConfigIdentity, getSpellSlots, normalizeConfigIdentity } from "../config";
 import { DEFAULT_ROUNDING_MODE, Multiply, type RoundingMode } from "../math";
 import { healthStatus } from "../health";
 import { COMBAT_FIELDS, type Character } from "../model";
@@ -60,11 +60,11 @@ function formText(form: FormData, name: string) {
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== "POST") {
-    return json<ActionResult>({ ok: false, message: "Use POST to make changes." }, { status: 405 });
+    return json<ActionResult>({ ok: false, message: "Для внесения изменений используйте метод POST." }, { status: 405 });
   }
   const origin = request.headers.get("Origin");
   if ((origin && origin !== new URL(request.url).origin) || request.headers.get("Sec-Fetch-Site") === "cross-site") {
-    return json<ActionResult>({ ok: false, message: "Open the app from its local address." }, { status: 403 });
+    return json<ActionResult>({ ok: false, message: "Откройте приложение по его локальному адресу." }, { status: 403 });
   }
 
   try {
@@ -73,7 +73,7 @@ export async function action({ request }: ActionFunctionArgs) {
       case "create-character": {
         const character = await createCharacter(formText(form, "name"));
         return json<ActionResult>({
-          ok: true, intent: "create-character", characterId: character.id, message: "Character created.",
+          ok: true, intent: "create-character", characterId: character.id, message: "Персонаж создан.",
         });
       }
       case "save-character": {
@@ -81,49 +81,49 @@ export async function action({ request }: ActionFunctionArgs) {
         try {
           character = JSON.parse(formText(form, "character"));
         } catch {
-          throw new StorageError("The character data could not be read.", 400);
+          throw new StorageError("Не удалось прочитать данные персонажа.", 400);
         }
         const saved = await saveCharacter(character);
         return json<ActionResult>({
-          ok: true, intent: "save-character", characterId: saved.id, message: "Character saved.",
+          ok: true, intent: "save-character", characterId: saved.id, message: "Персонаж сохранён.",
         });
       }
       case "load-config": {
         const config = await selectConfig(formText(form, "configId"));
         return json<ActionResult>({
-          ok: true, intent: "load-config", message: `Loaded “${config.id}”.`,
+          ok: true, intent: "load-config", message: `Конфигурация «${config.id}» загружена.`,
         });
       }
       case "save-rounding": {
         const mode = formText(form, "roundingMode");
         if (mode !== "0" && mode !== "1" && mode !== "2" && mode !== "config") {
-          throw new StorageError("Choose a valid rounding rule.");
+          throw new StorageError("Выберите допустимое правило округления.");
         }
         await saveRoundingMode(mode === "config" ? null : Number(mode) as RoundingMode);
-        return json<ActionResult>({ ok: true, intent: "save-rounding", message: "Rounding rule saved." });
+        return json<ActionResult>({ ok: true, intent: "save-rounding", message: "Правило округления сохранено." });
       }
       case "import-config": {
         const uploads = form.getAll("files").concat(form.getAll("file"));
         if (uploads.length === 0) {
-          throw new StorageError("Choose configuration files to import.");
+          throw new StorageError("Выберите файлы конфигурации для импорта.");
         }
         const files = [];
         for (const file of uploads) {
           if (typeof file === "string" || !file.name || file.size === 0) {
-            throw new StorageError("Each configuration file must have a name and contents.");
+            throw new StorageError("У каждого файла конфигурации должно быть имя и содержимое.");
           }
           if (file.size > MAX_CONFIG_BYTES) {
-            throw new StorageError("Each configuration file must be 5 MiB or smaller.", 413);
+            throw new StorageError("Размер каждого файла конфигурации не должен превышать 5 МиБ.", 413);
           }
           files.push({ name: file.name, contents: await file.text() });
         }
         const config = await importConfig(formText(form, "configId"), files);
         return json<ActionResult>({
-          ok: true, intent: "import-config", message: `Imported and loaded “${config.id}”.`,
+          ok: true, intent: "import-config", message: `Конфигурация «${config.id}» импортирована и загружена.`,
         });
       }
       default:
-        return json<ActionResult>({ ok: false, message: "Unknown action." }, { status: 400 });
+        return json<ActionResult>({ ok: false, message: "Неизвестное действие." }, { status: 400 });
     }
   } catch (error) {
     if (error instanceof StorageError) {
@@ -131,18 +131,18 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     console.error(error);
     return json<ActionResult>({
-      ok: false, message: "The app could not complete this request. Check the local server log.",
+      ok: false, message: "Не удалось выполнить запрос. Проверьте журнал локального сервера.",
     }, { status: 500 });
   }
 }
 
 const tabs = [
-  { id: "characteristics", label: "Characteristics", icon: ScrollText },
-  { id: "inventory", label: "Inventory", icon: Backpack },
-  { id: "abilities", label: "Abilities", icon: Sparkles },
-  { id: "magic", label: "Magic", icon: WandSparkles },
-  { id: "journal", label: "Journal", icon: BookOpen },
-  { id: "reference", label: "Reference Books", icon: LibraryBig },
+  { id: "characteristics", label: "Характеристики", icon: ScrollText },
+  { id: "inventory", label: "Инвентарь", icon: Backpack },
+  { id: "abilities", label: "Способности", icon: Sparkles },
+  { id: "magic", label: "Магия", icon: WandSparkles },
+  { id: "journal", label: "Дневник", icon: BookOpen },
+  { id: "reference", label: "Справочники", icon: LibraryBig },
 ];
 
 const dialogClassNames = {
@@ -150,6 +150,13 @@ const dialogClassNames = {
   header: "workbench-dialog-header",
   title: "workbench-dialog-title",
 };
+
+const filePluralRules = new Intl.PluralRules("ru");
+
+function fileCount(count: number) {
+  const plural = filePluralRules.select(count);
+  return `${count} ${plural === "one" ? "файл" : plural === "few" ? "файла" : "файлов"}`;
+}
 
 function characterUrl(id: string) {
   return `?${new URLSearchParams({ character: id })}`;
@@ -189,7 +196,7 @@ function NewCharacterModal({ onClose, onCreate }: { onClose: () => void; onCreat
     <Modal
       opened
       onClose={onClose}
-      title="New character"
+      title="Новый персонаж"
       classNames={dialogClassNames}
       centered
       closeOnClickOutside={!busy}
@@ -199,11 +206,11 @@ function NewCharacterModal({ onClose, onCreate }: { onClose: () => void; onCreat
       <fetcher.Form method="post">
         <Stack gap="md">
           <input type="hidden" name="intent" value="create-character" />
-          <TextInput name="name" label="Name" placeholder="e.g. Rowan Ashvale" maxLength={100} required data-autofocus />
+          <TextInput name="name" label="Имя" placeholder="Например, Роуэн Эшвейл" maxLength={100} required data-autofocus />
           <FormResult result={result && !result.ok ? result : undefined} />
           <Group justify="flex-end">
-            <Button type="button" variant="default" disabled={busy} onClick={onClose}>Cancel</Button>
-            <Button type="submit" leftSection={<Plus size={16} />} loading={busy}>Create character</Button>
+            <Button type="button" variant="default" disabled={busy} onClick={onClose}>Отмена</Button>
+            <Button type="submit" leftSection={<Plus size={16} />} loading={busy}>Создать персонажа</Button>
           </Group>
         </Stack>
       </fetcher.Form>
@@ -245,7 +252,7 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
     <Modal
       opened
       onClose={onClose}
-      title="Settings"
+      title="Настройки"
       classNames={dialogClassNames}
       centered
       closeOnClickOutside={!busy}
@@ -258,20 +265,20 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
             <input type="hidden" name="intent" value="save-rounding" />
             <Select
               name="roundingMode"
-              label="Rounding rule"
+              label="Правило округления"
               defaultValue={roundingOverride === null ? "config" : String(roundingOverride)}
               allowDeselect={false}
               disabled={busy || refreshing}
               data={[
-                { value: "config", label: "Use configuration default" },
-                { value: "0", label: "0 · Standard (nearest)" },
-                { value: "1", label: "1 · Round down" },
-                { value: "2", label: "2 · Round up" },
+                { value: "config", label: "По умолчанию из конфигурации" },
+                { value: "0", label: "0 · До ближайшего значения" },
+                { value: "1", label: "1 · В меньшую сторону" },
+                { value: "2", label: "2 · В большую сторону" },
               ]}
             />
             <Group>
               <Button type="submit" disabled={busy || refreshing} loading={busy && fetcher.formData?.get("intent") === "save-rounding"}>
-                Save rounding rule
+                Сохранить правило округления
               </Button>
             </Group>
           </Stack>
@@ -284,22 +291,22 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
             <input type="hidden" name="intent" value="load-config" />
             <input type="hidden" name="configId" value={selection ?? ""} />
             <Select
-              label="Configuration"
-              description="Load a configuration from the local configs folder."
-              data={configs.map(({ id, files }) => ({ value: id, label: `${id} · ${files.length} ${files.length === 1 ? "file" : "files"}` }))}
+              label="Конфигурация"
+              description="Загрузите конфигурацию из локальной папки configs."
+              data={configs.map(({ id, files }) => ({ value: id, label: `${id} · ${fileCount(files.length)}` }))}
               value={selection}
               onChange={setSelection}
-              placeholder="No configuration found"
+              placeholder="Конфигурации не найдены"
               allowDeselect={false}
               disabled={busy || configs.length === 0}
             />
             <Text size="sm" c="dimmed">
-              {activeConfig ? `Active configuration: ${activeConfig.id}` : "No configuration is active."}
+              {activeConfig ? `Активная конфигурация: ${activeConfig.id}` : "Активная конфигурация не выбрана."}
             </Text>
             {activeConfig && <ConfigContents config={activeConfig} />}
             <Group>
               <Button type="submit" disabled={!selection || refreshing} loading={busy && fetcher.formData?.get("intent") === "load-config"}>
-                Load configuration
+                Загрузить конфигурацию
               </Button>
               <Button
                 type="button"
@@ -309,7 +316,7 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
                 disabled={busy}
                 onClick={() => revalidator.revalidate()}
               >
-                Refresh list
+                Обновить список
               </Button>
             </Group>
           </Stack>
@@ -320,12 +327,12 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
         <form onSubmit={submitImport}>
           <Stack gap="sm">
             <input type="hidden" name="intent" value="import-config" />
-            <Text fw={650}>Import a configuration</Text>
+            <Text fw={650}>Импорт конфигурации</Text>
             <TextInput
-              label="Configuration folder name"
+              label="Имя папки конфигурации"
               name="configId"
-              description="Use letters, numbers, hyphens, or underscores."
-              placeholder="e.g. my-campaign"
+              description="Используйте латинские буквы, цифры, дефисы или знаки подчёркивания. Начните с буквы или цифры."
+              placeholder="Например, my-campaign"
               required
               maxLength={64}
               pattern={"[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}"}
@@ -334,9 +341,9 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
               disabled={busy}
             />
             <FileInput
-              label="Configuration files"
-              description="Select the configuration files together, including main.json and traits.json when available."
-              placeholder="Choose configuration files"
+              label="Файлы конфигурации"
+              description="Выберите все файлы конфигурации сразу. Если есть main.json и traits.json, добавьте и их."
+              placeholder="Выберите файлы конфигурации"
               leftSection={<FileJson size={17} />}
               multiple
               value={files}
@@ -351,7 +358,7 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
                 disabled={files.length === 0 || !importId || refreshing || (busy && fetcher.formData?.get("intent") !== "import-config")}
                 loading={busy && fetcher.formData?.get("intent") === "import-config"}
               >
-                Import and load
+                Импортировать и загрузить
               </Button>
             </Group>
           </Stack>
@@ -365,18 +372,18 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
 
 function ConfigContents({ config }: { config: NonNullable<LoaderData["activeConfig"]> }) {
   const counts = [
-    [config.castCount, "casts"],
-    [config.classesCount, "classes"],
-    [config.racesCount, "races"],
-    [config.effectsCount, "effects"],
-    [config.damageTypesCount, "damage types"],
-    [config.ruleLinksCount, "rule links"],
+    [config.castCount, "Заклинания"],
+    [config.classesCount, "Классы"],
+    [config.racesCount, "Расы"],
+    [config.effectsCount, "Эффекты"],
+    [config.damageTypesCount, "Типы урона"],
+    [config.ruleLinksCount, "Ссылки на правила"],
   ];
   return (
     <Stack gap={2}>
       <Text size="sm" c="dimmed" style={{ overflowWrap: "anywhere" }}>{config.files.join(", ")}</Text>
       <Text size="sm" c="dimmed">
-        {counts.filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(" · ") || "No catalog entries"}
+        {counts.filter(([count]) => count).map(([count, label]) => `${label}: ${count}`).join(" · ") || "Справочные записи отсутствуют"}
       </Text>
     </Stack>
   );
@@ -434,37 +441,38 @@ export default function Workbench() {
   }
 
   const identity = draft ? [draft.ancestry, draft.characterClass].filter(Boolean).join(" · ") : "";
-  const displayName = draft?.name.trim() || "Unnamed character";
-  const maxHealth = draft ? calculateMaxHealth(draft.attributes.constitution, draft.level, classes, draft.characterClass, roundingMode) : 0;
-
+  const displayName = draft?.name.trim() || "Персонаж без имени";
   const className = draft?.characterClass ?? "";
   const configuredClass = findConfigIdentity(classes, className);
+  const configuredRace = draft ? findConfigIdentity(races, draft.ancestry) : undefined;
+  const scores = draft ? calculateCharacterScores(draft, configuredRace, configuredClass) : null;
+  const maxHealth = draft && scores ? calculateMaxHealth(scores.constitution.value, draft.level, classes, className, roundingMode) : 0;
   const magicalTriad = [className, ...(configuredClass?.aliases ?? [])].some((name) =>
     ["druid", "mage", "sorcerer", "друид", "маг", "чародей"].includes(normalizeConfigIdentity(name)),
   );
-  const mentalCd = draft ? Multiply(draft.attributes.intelligence, magicalTriad ? 4 : 2, roundingMode) : 0;
+  const mentalCd = scores ? Multiply(scores.intelligence.value, magicalTriad ? 4 : 2, roundingMode) : 0;
   const status = draft ? healthStatus(draft.health, maxHealth, roundingMode) : null;
 
   return (
     <div className="workbench">
-      <aside className="workbench-sidebar" aria-label="Character navigation">
+      <aside className="workbench-sidebar" aria-label="Навигация по персонажам">
         <div className="workbench-brand">
           <span className="workbench-brand-mark" aria-hidden="true"><Ghost size={23} strokeWidth={1.75} /></span>
-          <span>LittleSlime <strong>Characters</strong></span>
+          <span>LittleSlime <strong>Персонажи</strong></span>
         </div>
 
         <div className="workbench-library">
           <div className="workbench-library-header">
-            <h2>Characters</h2>
+            <h2>Персонажи</h2>
             <button
               type="button"
               className="workbench-add"
-              aria-label="New character"
-              title="New character"
+              aria-label="Новый персонаж"
+              title="Новый персонаж"
               onClick={() => setModal("character")}
             ><Plus size={18} /></button>
           </div>
-          <nav className="workbench-character-list" aria-label="Characters">
+          <nav className="workbench-character-list" aria-label="Персонажи">
             {characters.map((entry) => (
               <Link
                 key={entry.id}
@@ -475,7 +483,7 @@ export default function Workbench() {
               >
                 <span className="workbench-character-initial" aria-hidden="true">{characterInitial(entry.name)}</span>
                 <span className="workbench-character-link-name">{entry.name}</span>
-                {drafts.has(entry.id) ? <span className="workbench-unsaved-marker" title="Unsaved changes" /> : null}
+                {drafts.has(entry.id) ? <span className="workbench-unsaved-marker" title="Есть несохранённые изменения" /> : null}
               </Link>
             ))}
           </nav>
@@ -484,19 +492,19 @@ export default function Workbench() {
         {draft && <SidebarStats character={draft} maxHealth={maxHealth} status={status} />}
 
         <div className="workbench-sidebar-bottom">
-          <button type="button" className="workbench-settings-toggle" aria-label="Settings" onClick={() => setModal("settings")}>
+          <button type="button" className="workbench-settings-toggle" aria-label="Настройки" onClick={() => setModal("settings")}>
             <Settings size={19} strokeWidth={1.8} />
             <span>
-              Settings
+              Настройки
               {activeConfig ? <small>{activeConfig.id}</small> : null}
             </span>
           </button>
-          <p className="workbench-version" aria-label={`Version ${version}`}>v{version}</p>
+          <p className="workbench-version" aria-label={`Версия ${version}`}>v{version}</p>
         </div>
       </aside>
 
       <div className="workbench-content" data-has-stats={draft ? "" : undefined}>
-        {draft && <StatsTable character={draft} roundingMode={roundingMode} />}
+        {scores && <StatsTable scores={scores} roundingMode={roundingMode} />}
         <main className="workbench-main">
           {draft ? (
             <>
@@ -506,26 +514,26 @@ export default function Workbench() {
                   <div className="workbench-identity-text">
                     <h1>{displayName}</h1>
                     <div className="workbench-identity-details">
-                      <span className="workbench-level">Level {draft.level}</span>
+                      <span className="workbench-level">Уровень {draft.level}</span>
                       {identity}
                     </div>
                   </div>
                 </div>
-                <section className="workbench-combat" aria-label="Combat summary">
+                <section className="workbench-combat" aria-label="Боевые характеристики">
                   <dl className="workbench-combat-values">
                     {COMBAT_FIELDS.map(({ key, label }) => (
                       <div key={key}><dt>{label}</dt><dd>{draft[key] ?? "—"}</dd></div>
                     ))}
-                    <div><dt>Mental CD</dt><dd>{mentalCd}</dd></div>
+                    <div><dt>Ментальное КД</dt><dd>{mentalCd}</dd></div>
                   </dl>
                   <CharacterHealth key={draft.id} character={draft} onChange={editCharacter} maxHealth={maxHealth} roundingMode={roundingMode} status={status} />
                 </section>
                 <div className="workbench-save">
                   <Button onClick={submitCharacter} loading={saving} leftSection={<Save size={17} />}>
-                    Save character
+                    Сохранить персонажа
                   </Button>
                   <span role="status" className={dirty ? "workbench-save-dirty" : "workbench-save-state"}>
-                    {saving ? "Saving…" : dirty ? "Unsaved changes" : <><Check size={14} /> All changes saved</>}
+                    {saving ? "Сохранение…" : dirty ? "Есть несохранённые изменения" : <><Check size={14} /> Все изменения сохранены</>}
                   </span>
                 </div>
               </header>
@@ -534,8 +542,8 @@ export default function Workbench() {
             </>
           ) : (
             <section className="workbench-hero workbench-hero-empty">
-              <h1>Characters</h1>
-              <Button onClick={() => setModal("character")} leftSection={<Plus size={17} />}>New character</Button>
+              <h1>Персонажи</h1>
+              <Button onClick={() => setModal("character")} leftSection={<Plus size={17} />}>Новый персонаж</Button>
             </section>
           )}
 
@@ -546,7 +554,7 @@ export default function Workbench() {
             keepMounted={false}
           >
             <div className="workbench-tabs-scroll">
-              <Tabs.List aria-label={draft ? "Character sheet" : "App pages"}>
+              <Tabs.List aria-label={draft ? "Лист персонажа" : "Разделы приложения"}>
                 {(draft ? tabs : tabs.filter(({ id }) => id === "reference")).map(({ id, label, icon: Icon }) => (
                   <Tabs.Tab key={id} value={id} leftSection={<Icon size={17} strokeWidth={1.75} />}>
                     {label}
@@ -554,16 +562,16 @@ export default function Workbench() {
                 ))}
               </Tabs.List>
             </div>
-            {draft && (
+            {draft && scores && (
               <>
                 <Tabs.Panel value="characteristics">
-                  <Characteristics key={draft.id} character={draft} onChange={editCharacter} classes={classes} races={races} roundingMode={roundingMode} />
+                  <Characteristics key={draft.id} character={draft} scores={scores} onChange={editCharacter} classes={classes} races={races} roundingMode={roundingMode} />
                 </Tabs.Panel>
                 <Tabs.Panel value="inventory">
-                  <Inventory key={draft.id} character={draft} onChange={editCharacter} roundingMode={roundingMode} />
+                  <Inventory key={draft.id} character={draft} strength={scores.strength.value} onChange={editCharacter} roundingMode={roundingMode} />
                 </Tabs.Panel>
                 <Tabs.Panel value="abilities">
-                  <Abilities key={draft.id} catalog={traits} character={draft} onChange={editCharacter} classes={classes} races={races} />
+                  <Abilities key={draft.id} catalog={traits} character={draft} scores={scores} onChange={editCharacter} classes={classes} races={races} />
                 </Tabs.Panel>
                 <Tabs.Panel value="magic">
                   <Magic

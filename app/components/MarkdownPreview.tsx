@@ -38,7 +38,12 @@ export function MarkdownPreview({ markdown, className, style }: {
 }) {
   return (
     <div className={className ? `markdown-preview ${className}` : "markdown-preview"} style={style}>
-      <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[enableUnderline]} skipHtml>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        remarkRehypeOptions={{ footnoteLabel: "Сноски", footnoteBackLabel: "Вернуться к ссылке на сноску" }}
+        rehypePlugins={[enableUnderline]}
+        skipHtml
+      >
         {markdown}
       </Markdown>
     </div>

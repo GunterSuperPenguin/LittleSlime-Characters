@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { getConfigFileName, getSpellSlots, type ConfigSummary } from "./config";
+import { calculateCharacterScores, findConfigIdentity, getConfigFileName, getSpellSlots, type ConfigSummary } from "./config";
 import { collectConfigFiles, MAX_CONFIG_BYTES, parseConfig, type LoadedConfig } from "./config.server";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
 import { traitBlock } from "./traits";
@@ -32,8 +32,7 @@ const dataDirectory = resolve(appDirectory, process.env.LITTLESLIME_DATA_DIR || 
 const charactersDirectory = join(dataDirectory, "characters");
 const configsDirectory = join(dataDirectory, "configs");
 const settingsFile = join(dataDirectory, "settings.json");
-const skillKeys = SKILL_GROUPS.flatMap(({ skills }) => skills.map(({ key }) => key));
-const attributeKeys = ATTRIBUTES.map(({ key }) => key);
+const skills = SKILL_GROUPS.flatMap(({ skills }) => [...skills]);
 
 function getErrorCode(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
@@ -47,69 +46,74 @@ function isFolderId(value: unknown): value is string {
 
 function readText(value: unknown, label: string, maxLength: number, required = false): string {
   if (typeof value !== "string") {
-    throw new StorageError(`${label} must be text.`);
+    throw new StorageError(`Поле «${label}» должно содержать текст.`);
   }
   const trimmed = value.trim();
   if ((required && !trimmed) || trimmed.length > maxLength) {
-    throw new StorageError(`${label} must contain ${required ? "1" : "0"} to ${maxLength} characters.`);
+    throw new StorageError(`Допустимая длина поля «${label}» — от ${required ? 1 : 0} до ${maxLength} символов.`);
   }
   return trimmed;
 }
 
 function readNumber(value: unknown, label: string, min: number, max: number, integer = true): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
-    throw new StorageError(`${label} must be ${integer ? "a whole number" : "a number"} between ${min} and ${max}.`);
+    throw new StorageError(`В поле «${label}» введите ${integer ? "целое число" : "число"} от ${min} до ${max}.`);
   }
   return value;
 }
 
-function readScores<Key extends string>(value: unknown, keys: readonly Key[], min: number, max: number): Record<Key, number> {
+function readScores<Key extends string>(
+  value: unknown,
+  fields: readonly { key: Key; label: string }[],
+  min: number,
+  max: number,
+): Record<Key, number> {
   if (!isRecord(value)) {
-    throw new StorageError("Scores must be keyed by their names.");
+    throw new StorageError("Значения характеристик и навыков должны быть указаны по именам.");
   }
-  return Object.fromEntries(keys.map((key) => [key, readNumber(value[key], key, min, max)])) as Record<Key, number>;
+  return Object.fromEntries(fields.map(({ key, label }) => [key, readNumber(value[key], label, min, max)])) as Record<Key, number>;
 }
 
 function readInventory(value: unknown): InventoryItem[] {
   if (!Array.isArray(value)) {
-    throw new StorageError("Inventory must be a list of items.");
+    throw new StorageError("Инвентарь должен содержать список предметов.");
   }
   const ids = new Set<string>();
   return value.map((item: unknown) => {
     if (!isRecord(item)) {
-      throw new StorageError("Each inventory item must be an object.");
+      throw new StorageError("Каждый предмет в инвентаре должен быть записан в виде объекта.");
     }
-    const id = readText(item.id, "Item ID", 100, true);
+    const id = readText(item.id, "Идентификатор предмета", 100, true);
     if (ids.has(id)) {
-      throw new StorageError("Inventory item IDs must be unique.");
+      throw new StorageError("Идентификаторы предметов в инвентаре должны быть уникальными.");
     }
     ids.add(id);
     if (typeof item.category !== "string" || !ITEM_CATEGORIES.includes(item.category)) {
-      throw new StorageError("Choose a valid item category.");
+      throw new StorageError("Выберите допустимую категорию предмета.");
     }
     const quality = item.quality === "Excellent" ? "Magnificent" : item.quality === "Masterwork" ? "Masterful" : item.quality;
     if (typeof quality !== "string" || !ITEM_QUALITIES.includes(quality)) {
-      throw new StorageError("Choose a valid item quality.");
+      throw new StorageError("Выберите допустимое качество предмета.");
     }
     if (typeof item.equipped !== "boolean") {
-      throw new StorageError("Item equipped status must be true or false.");
+      throw new StorageError("Для признака «Экипирован» допустимы значения true и false.");
     }
     return {
       id,
-      name: readText(item.name, "Item name", 100, true),
+      name: readText(item.name, "Название предмета", 100, true),
       category: item.category,
-      quantity: readNumber(item.quantity, "Item quantity", 1, Number.MAX_SAFE_INTEGER),
-      weight: readNumber(item.weight, "Item weight", 0, Number.MAX_SAFE_INTEGER, false),
+      quantity: readNumber(item.quantity, "Количество предметов", 1, Number.MAX_SAFE_INTEGER),
+      weight: readNumber(item.weight, "Вес предмета", 0, Number.MAX_SAFE_INTEGER, false),
       equipped: item.equipped,
-      description: readText(item.description, "Item description", 4000),
+      description: readText(item.description, "Описание предмета", 4000),
       quality,
-      cooldown: readNumber(item.cooldown ?? 0, "Item cooldown", 0, Number.MAX_SAFE_INTEGER),
+      cooldown: readNumber(item.cooldown ?? 0, "Базовая перезарядка", 0, Number.MAX_SAFE_INTEGER),
       axeBlade: item.axeBlade === true,
-      armorClass: readNumber(item.armorClass, "Item armor class", 0, Number.MAX_SAFE_INTEGER),
-      slashing: readNumber(item.slashing, "Slashing damage", 0, Number.MAX_SAFE_INTEGER),
-      piercing: readNumber(item.piercing, "Piercing damage", 0, Number.MAX_SAFE_INTEGER),
-      bludgeoning: readNumber(item.bludgeoning, "Bludgeoning damage", 0, Number.MAX_SAFE_INTEGER),
-      severity: readNumber(item.severity, "Item severity", 0, Number.MAX_SAFE_INTEGER),
+      armorClass: readNumber(item.armorClass, "Класс брони", 0, Number.MAX_SAFE_INTEGER),
+      slashing: readNumber(item.slashing, "Рубящий урон", 0, Number.MAX_SAFE_INTEGER),
+      piercing: readNumber(item.piercing, "Колющий урон", 0, Number.MAX_SAFE_INTEGER),
+      bludgeoning: readNumber(item.bludgeoning, "Дробящий урон", 0, Number.MAX_SAFE_INTEGER),
+      severity: readNumber(item.severity, "Тяжесть", 0, Number.MAX_SAFE_INTEGER),
     };
   });
 }
@@ -120,13 +124,13 @@ function readCharacterEntries<T>(
   readEntry: (entry: Record<string, unknown>, id: string) => T,
 ): T[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value)) throw new StorageError(`${label} must be a list.`);
+  if (!Array.isArray(value)) throw new StorageError(`Поле «${label}» должно содержать список.`);
 
   const ids = new Set<string>();
   return value.map((entry: unknown) => {
-    if (!isRecord(entry)) throw new StorageError(`${label} entries must be objects.`);
-    const id = readText(entry.id, "Entry ID", 100, true);
-    if (ids.has(id)) throw new StorageError(`${label} entry IDs must be unique.`);
+    if (!isRecord(entry)) throw new StorageError(`Записи в списке «${label}» должны быть объектами.`);
+    const id = readText(entry.id, "Идентификатор записи", 100, true);
+    if (ids.has(id)) throw new StorageError(`Идентификаторы записей в списке «${label}» должны быть уникальными.`);
     ids.add(id);
     return readEntry(entry, id);
   });
@@ -134,26 +138,26 @@ function readCharacterEntries<T>(
 
 function readMarkdown(value: unknown, label: string, limit: number): string {
   if (typeof value !== "string" || value.length > limit) {
-    throw new StorageError(`${label} must be text with at most ${limit} characters.`);
+    throw new StorageError(`Поле «${label}» должно содержать текст длиной до ${limit} символов.`);
   }
   return value;
 }
 
 function readChoice<T extends string>(value: unknown, choices: readonly T[], label: string): T {
   const choice = choices.find((candidate) => candidate === value);
-  if (choice === undefined) throw new StorageError(`Choose a valid ${label}.`);
+  if (choice === undefined) throw new StorageError(`Выберите допустимое значение для поля «${label}».`);
   return choice;
 }
 
 function readActiveSpellIds(value: unknown, spells: readonly Spell[]): string[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value)) throw new StorageError("Active spells must be a list.");
+  if (!Array.isArray(value)) throw new StorageError("Поле «Активные заклинания» должно содержать список.");
 
   const learned = new Set(spells.map(({ id }) => id));
   const active = new Set<string>();
   for (const id of value) {
     if (typeof id !== "string" || !learned.has(id) || active.has(id)) {
-      throw new StorageError("Active spells must refer to distinct learned spells.");
+      throw new StorageError("В список активных заклинаний можно добавлять только изученные заклинания, по одному разу каждое.");
     }
     active.add(id);
   }
@@ -162,47 +166,47 @@ function readActiveSpellIds(value: unknown, spells: readonly Spell[]): string[] 
 
 function readCharacter(value: unknown): Character {
   if (!isRecord(value) || !isFolderId(value.id)) {
-    throw new StorageError("Invalid character ID.");
+    throw new StorageError("Некорректный идентификатор персонажа.");
   }
-  const spells = readCharacterEntries<Spell>(value.spells, "Learned spells", (entry, id) => ({
+  const spells = readCharacterEntries<Spell>(value.spells, "Изученные заклинания", (entry, id) => ({
     id,
-    name: readText(entry.name, "Spell name", MAX_CONFIG_BYTES, true),
-    description: readMarkdown(entry.description, "Spell description", MAX_CONFIG_BYTES),
-    level: entry.level === null ? null : readNumber(entry.level, "Spell level", 0, Number.MAX_SAFE_INTEGER),
-    school: readText(entry.school, "Spell school", MAX_CONFIG_BYTES),
-    type: readText(entry.type, "Spell type", MAX_CONFIG_BYTES),
-    damage: entry.damage === null ? null : readNumber(entry.damage, "Spell damage", -Number.MAX_VALUE, Number.MAX_VALUE, false),
+    name: readText(entry.name, "Название заклинания", MAX_CONFIG_BYTES, true),
+    description: readMarkdown(entry.description, "Описание заклинания", MAX_CONFIG_BYTES),
+    level: entry.level === null ? null : readNumber(entry.level, "Круг заклинания", 0, Number.MAX_SAFE_INTEGER),
+    school: readText(entry.school, "Школа заклинания", MAX_CONFIG_BYTES),
+    type: readText(entry.type, "Тип заклинания", MAX_CONFIG_BYTES),
+    damage: entry.damage === null ? null : readNumber(entry.damage, "Урон заклинания", -Number.MAX_VALUE, Number.MAX_VALUE, false),
   }));
   const traitIds = value.traitIds ?? [];
   if (!Array.isArray(traitIds) || traitIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 100)
-    || new Set(traitIds).size !== traitIds.length) throw new StorageError("Trait IDs must be distinct identifiers.");
+    || new Set(traitIds).size !== traitIds.length) throw new StorageError("Идентификаторы черт должны быть допустимыми и уникальными.");
   return {
-    backstoryId: value.backstoryId == null ? null : readText(value.backstoryId, "Backstory ID", 100, true),
+    backstoryId: value.backstoryId == null ? null : readText(value.backstoryId, "Идентификатор происхождения", 100, true),
     traitIds,
     id: value.id,
-    name: readText(value.name, "Character name", 100, true),
-    ancestry: readText(value.ancestry, "Ancestry", 100),
-    characterClass: readText(value.characterClass, "Class", 100),
-    level: readNumber(value.level, "Level", 1, 999),
+    name: readText(value.name, "Имя персонажа", 100, true),
+    ancestry: readText(value.ancestry, "Раса", 100),
+    characterClass: readText(value.characterClass, "Класс", 100),
+    level: readNumber(value.level, "Уровень", 1, 999),
     ...Object.fromEntries(COMBAT_FIELDS.map(({ key, label }) => [key,
       value[key] == null ? null : readNumber(value[key], label, key === "attack" ? Number.MIN_SAFE_INTEGER : 0, Number.MAX_SAFE_INTEGER),
     ])),
-    health: readNumber(value.health, "Current health", Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
-    attributes: readScores(value.attributes, attributeKeys, ATTRIBUTE_MIN, ATTRIBUTE_MAX),
-    skills: readScores(value.skills, skillKeys, SKILL_MIN, SKILL_MAX),
+    health: readNumber(value.health, "Текущие ХП", Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
+    attributes: readScores(value.attributes, ATTRIBUTES, ATTRIBUTE_MIN, ATTRIBUTE_MAX),
+    skills: readScores(value.skills, skills, SKILL_MIN, SKILL_MAX),
     inventory: readInventory(value.inventory),
-    abilities: readCharacterEntries(value.abilities, "Abilities", (entry, id) => ({
+    abilities: readCharacterEntries(value.abilities, "Способности", (entry, id) => ({
       id,
-      name: readText(entry.name, "Ability name", 100, true),
-      description: readMarkdown(entry.description, "Ability description", 20000),
+      name: readText(entry.name, "Название способности", 100, true),
+      description: readMarkdown(entry.description, "Описание способности", 20000),
     })),
-    journal: readCharacterEntries(value.journal, "Journal notes", (entry, id) => ({
+    journal: readCharacterEntries(value.journal, "Записи дневника", (entry, id) => ({
       id,
-      title: readText(entry.title, "Note title", 100, true),
-      markdown: readMarkdown(entry.markdown, "Note body", 100000),
-      alignment: readChoice(entry.alignment, JOURNAL_ALIGNMENTS, "text alignment"),
-      fontSize: readNumber(entry.fontSize, "Font size", JOURNAL_FONT_MIN, JOURNAL_FONT_MAX),
-      fontFamily: readChoice(entry.fontFamily, JOURNAL_FONTS, "font family"),
+      title: readText(entry.title, "Заголовок записи", 100, true),
+      markdown: readMarkdown(entry.markdown, "Текст записи", 100000),
+      alignment: readChoice(entry.alignment, JOURNAL_ALIGNMENTS, "Выравнивание текста"),
+      fontSize: readNumber(entry.fontSize, "Размер шрифта", JOURNAL_FONT_MIN, JOURNAL_FONT_MAX),
+      fontFamily: readChoice(entry.fontFamily, JOURNAL_FONTS, "Шрифт"),
     })),
     spells,
     activeSpellIds: readActiveSpellIds(value.activeSpellIds, spells),
@@ -226,7 +230,7 @@ async function listFolders(directory: string): Promise<string[]> {
     return [];
   }
   if (!entry.isDirectory()) {
-    throw new StorageError("The app data folders must be regular directories.", 409);
+    throw new StorageError("Для хранения данных приложения нужны обычные папки.", 409);
   }
   const entries = await readdir(directory, { withFileTypes: true });
   return entries.filter((entry) => entry.isDirectory() && isFolderId(entry.name)).map(({ name }) => name);
@@ -234,16 +238,16 @@ async function listFolders(directory: string): Promise<string[]> {
 
 async function findDataFile(directory: string, id: string, name: string) {
   if (!isFolderId(id)) {
-    throw new StorageError("Invalid folder ID.");
+    throw new StorageError("Недопустимое имя папки.");
   }
   const folder = join(directory, id);
   if (!(await findPath(directory))?.isDirectory() || !(await findPath(folder))?.isDirectory()) {
-    throw new StorageError(`${name} was not found.`, 404);
+    throw new StorageError(`Файл ${name} не найден.`, 404);
   }
   const path = join(folder, name);
   const entry = await findPath(path);
   if (!entry?.isFile()) {
-    throw new StorageError(`${name} was not found.`, 404);
+    throw new StorageError(`Файл ${name} не найден.`, 404);
   }
   return { path, size: entry.size };
 }
@@ -266,14 +270,14 @@ function jsonText(value: unknown): string {
 async function createDataFile(directory: string, id: string, filename: string, contents: string) {
   await mkdir(directory, { recursive: true });
   if (!(await findPath(directory))?.isDirectory()) {
-    throw new StorageError("The app data folders must be regular directories.", 409);
+    throw new StorageError("Для хранения данных приложения нужны обычные папки.", 409);
   }
   const folder = join(directory, id);
   try {
     await mkdir(folder);
   } catch (error) {
     if (getErrorCode(error) === "EEXIST") {
-      throw new StorageError(`The folder “${id}” already exists.`, 409);
+      throw new StorageError(`Папка «${id}» уже существует.`, 409);
     }
     throw error;
   }
@@ -308,7 +312,7 @@ export async function loadCharacter(id: string): Promise<Character> {
   const { path } = await findDataFile(charactersDirectory, id, "main.json");
   const character = readCharacter(parseJson(await readFile(path, "utf8"), "main.json"));
   if (character.id !== id) {
-    throw new StorageError("The character ID must match its folder name.");
+    throw new StorageError("Идентификатор персонажа должен совпадать с именем его папки.");
   }
   return character;
 }
@@ -324,13 +328,13 @@ export async function listCharacters(): Promise<Pick<Character, "id" | "name">[]
 export async function createCharacter(name: string): Promise<Character> {
   const character: Character = {
     id: randomUUID(),
-    name: readText(name, "Character name", 100, true),
+    name: readText(name, "Имя персонажа", 100, true),
     ancestry: "",
     characterClass: "",
     level: 1,
     health: 20,
-    attributes: Object.fromEntries(attributeKeys.map((key) => [key, ATTRIBUTE_MIN])) as Character["attributes"],
-    skills: Object.fromEntries(skillKeys.map((key) => [key, SKILL_MIN])) as Character["skills"],
+    attributes: Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, ATTRIBUTE_MIN])) as Character["attributes"],
+    skills: Object.fromEntries(skills.map(({ key }) => [key, SKILL_MIN])) as Character["skills"],
     inventory: [],
     abilities: [],
     backstoryId: null,
@@ -353,15 +357,20 @@ export async function saveCharacter(value: unknown): Promise<Character> {
     const selected = await getSelectedConfig();
     const config = selected ? await loadConfig(selected.id) : null;
     const catalog = config?.traits ?? [];
+    const scores = calculateCharacterScores(
+      character,
+      findConfigIdentity(config?.races ?? [], character.ancestry),
+      findConfigIdentity(config?.classes ?? [], character.characterClass),
+    );
     if (changedBackstory && !catalog.some(({ id, category }) => id === character.backstoryId && category === "origin")) {
-      throw new StorageError("Choose a backstory from the active configuration.");
+      throw new StorageError("Выберите происхождение из активной конфигурации.");
     }
     for (const id of [...addedTraits, ...(changedBackstory ? [character.backstoryId] : [])]) {
       const trait = catalog.find((entry) => entry.id === id);
       if (!trait || (addedTraits.includes(trait.id) && trait.category === "origin")) {
-        throw new StorageError("Choose a trait from the active configuration.");
+        throw new StorageError("Выберите черту из активной конфигурации.");
       }
-      const reason = traitBlock(character, trait, catalog);
+      const reason = traitBlock(character, trait, catalog, scores);
       if (reason) throw new StorageError(`${trait.name}: ${reason}`);
     }
     const slots = getSpellSlots(config?.classes ?? [], character.characterClass);
@@ -373,17 +382,17 @@ export async function saveCharacter(value: unknown): Promise<Character> {
 
 export async function loadConfig(id: string): Promise<LoadedConfig> {
   if (!isFolderId(id)) {
-    throw new StorageError("Invalid configuration ID.");
+    throw new StorageError("Некорректный идентификатор конфигурации.");
   }
   const folder = join(configsDirectory, id);
   if (!(await findPath(configsDirectory))?.isDirectory() || !(await findPath(folder))?.isDirectory()) {
-    throw new StorageError("The configuration folder was not found.", 404);
+    throw new StorageError("Папка конфигурации не найдена.", 404);
   }
   const names = (await readdir(folder)).filter((name) => getConfigFileName(name));
   const files = await Promise.all(names.map(async (name) => {
     const { path, size } = await findDataFile(configsDirectory, id, name);
     if (size > MAX_CONFIG_BYTES) {
-      throw new StorageError(`${name} must be 5 MiB or smaller.`, 413);
+      throw new StorageError(`Размер файла ${name} не должен превышать 5 МиБ.`, 413);
     }
     return { name, contents: await readFile(path, "utf8") };
   }));
@@ -447,13 +456,13 @@ export async function selectConfig(id: string): Promise<ConfigSummary> {
 export async function importConfig(id: string, uploads: readonly { name: string; contents: string }[] | string): Promise<ConfigSummary> {
   const folder = id.trim().toLowerCase();
   if (!isFolderId(folder)) {
-    throw new StorageError("Use a config name of 1–64 letters, numbers, dashes, or underscores, starting with a letter or number.");
+    throw new StorageError("В имени папки конфигурации должно быть от 1 до 64 символов: латинские буквы, цифры, дефисы или знаки подчёркивания. Начните с буквы или цифры.");
   }
   const files = collectConfigFiles(typeof uploads === "string" ? [{ name: "casts.json", contents: uploads }] : uploads);
   const { summary } = parseConfig(folder, files);
   const existing = await listFolders(configsDirectory);
   if (existing.some((id) => id.toLowerCase() === folder)) {
-    throw new StorageError(`The folder “${folder}” already exists.`, 409);
+    throw new StorageError(`Папка «${folder}» уже существует.`, 409);
   }
   await mkdir(configsDirectory, { recursive: true });
   const destination = join(configsDirectory, folder);
@@ -466,7 +475,7 @@ export async function importConfig(id: string, uploads: readonly { name: string;
       await rename(staging, destination);
     } catch (error) {
       if (await findPath(destination)) {
-        throw new StorageError(`The folder “${folder}” already exists.`, 409);
+        throw new StorageError(`Папка «${folder}» уже существует.`, 409);
       }
       throw error;
     }

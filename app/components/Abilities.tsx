@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Button, Group, Modal, Paper, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { findConfigIdentity, type ConfigIdentity, type ConfigTrait } from "../config";
+import { findConfigIdentity, type CharacterScores, type ConfigIdentity, type ConfigTrait } from "../config";
 import type { Character, CustomAbility } from "../model";
 import { ConfiguredTraits } from "./ConfiguredTraits";
 import { MarkdownPreview } from "./MarkdownPreview";
@@ -9,6 +9,7 @@ import "./abilities.css";
 import "./sheet.css";
 
 type AbilitiesProps = {
+  scores: CharacterScores;
   catalog: readonly ConfigTrait[];
   character: Character;
   onChange: (character: Character) => void;
@@ -31,7 +32,7 @@ function AbilityEditor({ ability, onCancel, onApply, onRemove }: EditorProps) {
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
     if (!name) {
-      setNameError("Enter an ability name.");
+      setNameError("Введите название способности.");
       return;
     }
     onApply({
@@ -42,11 +43,11 @@ function AbilityEditor({ ability, onCancel, onApply, onRemove }: EditorProps) {
   }
 
   return (
-    <Modal opened onClose={onCancel} title={ability ? "Edit ability" : "Add ability"} centered>
+    <Modal opened onClose={onCancel} title={ability ? "Редактирование способности" : "Добавление способности"} centered>
       <form onSubmit={submit}>
         <Stack gap="md">
           <TextInput
-            label="Name"
+            label="Название"
             name="name"
             defaultValue={ability?.name}
             maxLength={100}
@@ -56,8 +57,8 @@ function AbilityEditor({ ability, onCancel, onApply, onRemove }: EditorProps) {
             data-autofocus
           />
           <Textarea
-            label="Description"
-            description="Supports Markdown."
+            label="Описание"
+            description="Поддерживается Markdown."
             name="description"
             defaultValue={ability?.description}
             maxLength={20000}
@@ -66,10 +67,10 @@ function AbilityEditor({ ability, onCancel, onApply, onRemove }: EditorProps) {
             autosize
           />
           <Group justify="space-between" gap="sm">
-            {ability && <Button variant="subtle" color="red" onClick={onRemove}>Remove ability</Button>}
+            {ability && <Button variant="subtle" color="red" onClick={onRemove}>Удалить способность</Button>}
             <Group ml="auto" gap="xs">
-              <Button variant="default" onClick={onCancel}>Cancel</Button>
-              <Button type="submit">{ability ? "Apply changes" : "Add ability"}</Button>
+              <Button variant="default" onClick={onCancel}>Отмена</Button>
+              <Button type="submit">{ability ? "Применить изменения" : "Добавить способность"}</Button>
             </Group>
           </Group>
         </Stack>
@@ -78,13 +79,27 @@ function AbilityEditor({ ability, onCancel, onApply, onRemove }: EditorProps) {
   );
 }
 
-function InheritedAbilities({ source, identity }: { source: "Class" | "Race"; identity?: ConfigIdentity }) {
-  const headingId = `abilities-${source.toLowerCase()}`;
+const inheritedAbilityLabels = {
+  class: {
+    heading: "Способности класса",
+    noAbilities: "Для этого класса способности не настроены.",
+    noIdentity: "Выберите класс из списка на вкладке «Характеристики».",
+  },
+  race: {
+    heading: "Способности расы",
+    noAbilities: "Для этой расы способности не настроены.",
+    noIdentity: "Выберите расу из списка на вкладке «Характеристики».",
+  },
+};
+
+function InheritedAbilities({ source, identity }: { source: keyof typeof inheritedAbilityLabels; identity?: ConfigIdentity }) {
+  const headingId = `abilities-${source}`;
+  const labels = inheritedAbilityLabels[source];
 
   return (
     <Paper component="section" aria-labelledby={headingId} withBorder p="md" className="sheet-panel abilities-panel">
       <Group justify="space-between" gap="xs" mb="sm">
-        <Title id={headingId} className="sheet-title" order={2}>{source} abilities</Title>
+        <Title id={headingId} className="sheet-title" order={2}>{labels.heading}</Title>
         {identity && <Badge variant="light" color="violet.3" className="abilities-source">{identity.name}</Badge>}
       </Group>
       {identity?.abilities.length ? (
@@ -98,14 +113,14 @@ function InheritedAbilities({ source, identity }: { source: "Class" | "Race"; id
         </Stack>
       ) : (
         <Text size="sm" className="sheet-muted">
-          {identity ? `This ${source.toLowerCase()} has no configured abilities.` : `Choose a configured ${source.toLowerCase()} in Characteristics.`}
+          {identity ? labels.noAbilities : labels.noIdentity}
         </Text>
       )}
     </Paper>
   );
 }
 
-export function Abilities({ character, onChange, classes, races, catalog }: AbilitiesProps) {
+export function Abilities({ character, scores, onChange, classes, races, catalog }: AbilitiesProps) {
   const [editor, setEditor] = useState<{ ability?: CustomAbility } | null>(null);
   const characterClass = findConfigIdentity(classes, character.characterClass);
   const race = findConfigIdentity(races, character.ancestry);
@@ -125,15 +140,15 @@ export function Abilities({ character, onChange, classes, races, catalog }: Abil
 
   return (
     <Stack gap="xl">
-      <ConfiguredTraits character={character} catalog={catalog} onChange={onChange} />
+      <ConfiguredTraits character={character} scores={scores} catalog={catalog} onChange={onChange} />
       <section aria-labelledby="abilities-custom">
         <Group justify="space-between" gap="xs" mb="sm">
-          <Title className="sheet-title" order={2} id="abilities-custom">Custom abilities</Title>
-          <Button leftSection={<Plus size={17} />} onClick={() => setEditor({})}>Add ability</Button>
+          <Title className="sheet-title" order={2} id="abilities-custom">Пользовательские способности</Title>
+          <Button leftSection={<Plus size={17} />} onClick={() => setEditor({})}>Добавить способность</Button>
         </Group>
         {character.abilities.length === 0 ? (
           <Paper className="sheet-panel" withBorder py="xl" px="md">
-            <Text size="sm" className="sheet-muted" ta="center">No custom abilities yet.</Text>
+            <Text size="sm" className="sheet-muted" ta="center">Пользовательских способностей пока нет.</Text>
           </Paper>
         ) : (
           <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
@@ -143,8 +158,8 @@ export function Abilities({ character, onChange, classes, races, catalog }: Abil
                   <Title order={3} size="h5">{ability.name}</Title>
                   <ActionIcon
                     variant="subtle"
-                    aria-label={`Edit ${ability.name}`}
-                    title={`Edit ${ability.name}`}
+                    aria-label={`Редактировать способность «${ability.name}»`}
+                    title={`Редактировать способность «${ability.name}»`}
                     onClick={() => setEditor({ ability })}
                   >
                     <Pencil size={16} />
@@ -157,8 +172,8 @@ export function Abilities({ character, onChange, classes, races, catalog }: Abil
         )}
       </section>
       <SimpleGrid className="abilities-inheritance-grid" cols={{ base: 1, md: 2 }} spacing="md">
-        <InheritedAbilities source="Class" identity={characterClass} />
-        <InheritedAbilities source="Race" identity={race} />
+        <InheritedAbilities source="class" identity={characterClass} />
+        <InheritedAbilities source="race" identity={race} />
       </SimpleGrid>
       {editor && <AbilityEditor ability={editor.ability} onCancel={() => setEditor(null)} onApply={applyAbility} onRemove={removeAbility} />}
     </Stack>

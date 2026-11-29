@@ -1,11 +1,24 @@
-import { Button, Container, MantineProvider, Stack, Text, Title, createTheme } from "@mantine/core";
+import { Button, Container, FileInput, MantineProvider, Modal, NumberInput, Select, Stack, Text, TextInput, Title, createTheme } from "@mantine/core";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useRouteError } from "@remix-run/react";
 import type { LinksFunction, MetaFunction } from "@remix-run/node";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import mantineStyles from "@mantine/core/styles.css?url";
 import appStyles from "./styles.css?url";
 
 const fontFamily = '"Segoe UI", system-ui, sans-serif';
+const localizedValidation = {
+  onInvalid({ currentTarget: input }: FormEvent<HTMLInputElement>) {
+    if (input.validity.valueMissing) {
+      input.setCustomValidity("Заполните это поле.");
+    } else if (input.validity.patternMismatch) {
+      input.setCustomValidity("Проверьте формат значения в этом поле.");
+    }
+  },
+  onInput({ currentTarget: input }: FormEvent<HTMLInputElement>) {
+    input.setCustomValidity("");
+  },
+};
+
 const theme = createTheme({
   primaryColor: "violet",
   primaryShade: { light: 6, dark: 5 },
@@ -15,6 +28,13 @@ const theme = createTheme({
   defaultRadius: "md",
   fontFamily,
   headings: { fontFamily },
+  components: {
+    Modal: Modal.extend({ defaultProps: { closeButtonProps: { "aria-label": "Закрыть" } } }),
+    Select: Select.extend({ defaultProps: { clearButtonProps: { "aria-label": "Сбросить выбор" } } }),
+    FileInput: FileInput.extend({ defaultProps: { clearButtonProps: { "aria-label": "Убрать выбранные файлы" } } }),
+    TextInput: TextInput.extend({ defaultProps: localizedValidation }),
+    NumberInput: NumberInput.extend({ defaultProps: localizedValidation }),
+  },
 });
 
 export const links: LinksFunction = () => [
@@ -23,13 +43,13 @@ export const links: LinksFunction = () => [
 ];
 
 export const meta: MetaFunction = () => [
-  { title: "LittleSlime Characters" },
-  { name: "description", content: "A local character sheet and inventory for tabletop RPGs." },
+  { title: "LittleSlime · Персонажи" },
+  { name: "description", content: "Локальный лист персонажа и инвентарь для настольных ролевых игр." },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-mantine-color-scheme="dark">
+    <html lang="ru" data-mantine-color-scheme="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -57,9 +77,9 @@ export function ErrorBoundary() {
   return (
     <Container size="xs" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>{missing ? "Page unavailable" : "Could not open LittleSlime Characters"}</Title>
-        <Text>{missing ? "Return to your character sheet." : "Reload the app. Check the terminal for details if the problem continues."}</Text>
-        <Button component="a" href="/">Open character sheet</Button>
+        <Title order={1}>{missing ? "Страница недоступна" : "Не удалось открыть LittleSlime"}</Title>
+        <Text>{missing ? "Вернитесь к листу персонажа." : "Перезагрузите приложение. Если ошибка повторится, проверьте вывод в терминале."}</Text>
+        <Button component="a" href="/">Открыть лист персонажа</Button>
       </Stack>
     </Container>
   );

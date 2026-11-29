@@ -1,4 +1,5 @@
 import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "./math";
+import type { AttributeKey, Character, SkillKey } from "./model";
 
 export const CONFIG_FILE_NAMES = [
   "casts.json", "Casts", "Class.json", "Race.json", "Effects.json", "TypesDamage.json", "urls.json", "main.json", "traits.json",
@@ -21,6 +22,18 @@ export interface ConfigBranch {
   tiers: { rank: number; abilities: ConfigAbility[]; spellSlots: number }[];
 }
 
+export type ScoreKey = AttributeKey | SkillKey;
+type ScoreModifier = { value: number; roll: number };
+export type ScoreModifiers = Partial<Record<ScoreKey, ScoreModifier>>;
+
+export type CharacterScore = {
+  base: number;
+  value: number;
+  rollBonus: number;
+  sources: (ScoreModifier & { kind: "race" | "class"; name: string })[];
+};
+export type CharacterScores = Record<ScoreKey, CharacterScore>;
+
 export interface ConfigIdentity {
   id: string;
   name: string;
@@ -29,6 +42,7 @@ export interface ConfigIdentity {
   branches: ConfigBranch[];
   spellSlots: number;
   healthMultiplier: number;
+  statModifiers: ScoreModifiers;
 }
 
 export interface ReferenceBook {
@@ -51,6 +65,27 @@ export function getSpellSlots(classes: readonly ConfigIdentity[], value: string)
   return findConfigIdentity(classes, value)?.spellSlots ?? 0;
 }
 
+export function calculateCharacterScores(
+  character: Character,
+  race: ConfigIdentity | undefined,
+  characterClass: ConfigIdentity | undefined,
+): CharacterScores {
+  const identities = [{ kind: "race", identity: race }, { kind: "class", identity: characterClass }] as const;
+  const baseScores = { ...character.attributes, ...character.skills };
+
+  return Object.fromEntries(Object.entries(baseScores).map(([key, base]) => {
+    const sources = identities.flatMap(({ kind, identity }) => {
+      const modifier = identity?.statModifiers[key as ScoreKey];
+      return identity && modifier && (modifier.value !== 0 || modifier.roll !== 0)
+        ? [{ kind, name: identity.name, ...modifier }]
+        : [];
+    });
+    const value = sources.reduce((total, modifier) => total + modifier.value, base);
+    const rollBonus = sources.reduce((total, modifier) => total + modifier.roll, 0);
+    return [key, { base, value, rollBonus, sources }];
+  })) as CharacterScores;
+}
+
 export function calculateMaxHealth(
   constitution: number,
   level: number,
@@ -60,7 +95,7 @@ export function calculateMaxHealth(
 ): number {
   const levelBonus = Divide(level, 10, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
   const levelFactor = Add(1, levelBonus, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
-  const baseHealth = Multiply(Multiply(constitution, 10), levelFactor, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+  const baseHealth = Multiply(Multiply(Math.max(0, constitution), 10), levelFactor, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
   const multiplier = findConfigIdentity(classes, className)?.healthMultiplier ?? 1;
   const maximum = Multiply(baseHealth, multiplier, roundingMode);
   return Number.isFinite(maximum) ? maximum : Add(baseHealth, 0, roundingMode);

@@ -23,19 +23,19 @@ function ReferenceReader({ book }: { book: ReferenceBook }) {
           rel="noopener noreferrer"
           variant={opensExternally ? "filled" : "light"}
         >
-          Open in browser
+          Открыть в браузере
         </Button>
       </Group>
       {opensExternally ? (
         <div className="reference-reader-message">
-          <Text className="sheet-muted">Google Sites requires this page to open in a separate browser tab.</Text>
+          <Text className="sheet-muted">Страницу Google Сайтов нужно открыть в отдельной вкладке браузера.</Text>
         </div>
       ) : (
         <div className="reference-frame-container">
           {!loaded && (
             <Group className="reference-frame-loading" gap="xs" role="status">
               <Loader size="xs" />
-              <Text size="sm">Loading page…</Text>
+              <Text size="sm">Загрузка страницы…</Text>
             </Group>
           )}
           <iframe
@@ -59,14 +59,14 @@ export function ReferenceBooks({ books }: { books: readonly ReferenceBook[] }) {
   if (!books.length) {
     return (
       <Paper className="sheet-panel" withBorder p="md">
-        <Text className="sheet-muted">The active configuration has no reference pages.</Text>
+        <Text className="sheet-muted">В активной конфигурации нет страниц справочника.</Text>
       </Paper>
     );
   }
 
   return (
     <div className="reference-books">
-      <Paper component="nav" aria-label="Reference pages" className="sheet-panel reference-pages" withBorder>
+      <Paper component="nav" aria-label="Страницы справочника" className="sheet-panel reference-pages" withBorder>
         <ul className="reference-page-list">
           {books.map((book) => {
             const key = bookKey(book);
@@ -85,12 +85,12 @@ export function ReferenceBooks({ books }: { books: readonly ReferenceBook[] }) {
           })}
         </ul>
       </Paper>
-      <Paper component="section" aria-label="Reference reader" className="sheet-panel reference-reader" withBorder>
+      <Paper component="section" aria-label="Просмотр справочника" className="sheet-panel reference-reader" withBorder>
         {selected ? (
           <ReferenceReader book={selected} key={bookKey(selected)} />
         ) : (
           <div className="reference-reader-message">
-            <Text className="sheet-muted">Select a reference page.</Text>
+            <Text className="sheet-muted">Выберите страницу справочника.</Text>
           </div>
         )}
       </Paper>

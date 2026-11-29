@@ -24,12 +24,32 @@ type MagicProps = {
   spellSlots: number;
 };
 
-function spellMetadata(spell: Spell): string {
-  const level = spell.level === 0 ? "Cantrip" : spell.level === null ? null : `Level ${spell.level}`;
-  const school = spell.school === "none" || (level === "Cantrip" && spell.school === "cantrip") ? null : spell.school;
-  const type = spell.type === "standard" ? null : spell.type;
+const schoolLabels = new Map([
+  ["cantrip", "Заговор"],
+  ["abjuration", "Школа ограждения"],
+  ["conjuration", "Школа вызова"],
+  ["divination", "Школа прорицания"],
+  ["enchantment", "Школа очарования"],
+  ["evocation", "Школа воплощения"],
+  ["illusion", "Школа иллюзий"],
+  ["necromancy", "Школа некромантии"],
+  ["transmutation", "Школа преобразования"],
+]);
 
-  return [level, school, type, spell.damage ? `Damage ${spell.damage}` : null].filter(Boolean).join(" · ");
+const typeLabels = new Map([
+  ["forbidden", "Запрещённое"],
+  ["secret", "Тайное"],
+  ["cursed", "Проклятое"],
+]);
+
+function spellMetadata(spell: Spell): string {
+  const level = spell.level === 0 ? "Заговор" : spell.level === null ? null : `${spell.level}-й круг`;
+  const school = spell.school === "none" || (spell.level === 0 && spell.school === "cantrip")
+    ? null
+    : schoolLabels.get(spell.school) ?? spell.school;
+  const type = spell.type === "standard" ? null : typeLabels.get(spell.type) ?? spell.type;
+
+  return [level, school, type, spell.damage ? `Урон ${spell.damage.toLocaleString("ru-RU")}` : null].filter(Boolean).join(" · ");
 }
 
 function SpellRow({ spell, children, onView }: { spell: Spell; children: ReactNode; onView: () => void }) {
@@ -37,7 +57,7 @@ function SpellRow({ spell, children, onView }: { spell: Spell; children: ReactNo
   return (
     <li className="magic-spell-row">
       <div className="magic-spell-identity">
-        <button className="magic-spell-name" type="button" aria-label={`View ${spell.name}`} onClick={onView}>
+        <button className="magic-spell-name" type="button" aria-label={`Открыть описание заклинания «${spell.name}»`} onClick={onView}>
           {spell.name}
         </button>
         {metadata && <Text size="sm" className="sheet-muted">{metadata}</Text>}
@@ -59,7 +79,7 @@ function SpellPicker({ catalog, learnedIds, onCancel, onAdd }: SpellPickerProps)
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const query = search.trim().toLowerCase();
   const visibleSpells = catalog.filter((spell) =>
-    `${spell.name} ${spellMetadata(spell)}`.toLowerCase().includes(query),
+    `${spell.name} ${spellMetadata(spell)} ${spell.school} ${spell.type}`.toLowerCase().includes(query),
   );
   const additions = catalog.filter((spell) => selected.has(spell.id) && !learnedIds.has(spell.id));
 
@@ -73,11 +93,11 @@ function SpellPicker({ catalog, learnedIds, onCancel, onAdd }: SpellPickerProps)
   }
 
   return (
-    <Modal opened onClose={onCancel} title="Add spells" size="lg" centered>
+    <Modal opened onClose={onCancel} title="Добавление заклинаний" size="lg" centered>
       <Stack gap="md">
         <TextInput
-          label="Search spells"
-          placeholder="Name, school, or level"
+          label="Поиск заклинаний"
+          placeholder="Название, школа или круг"
           leftSection={<Search size={16} aria-hidden="true" />}
           data-autofocus
           value={search}
@@ -85,7 +105,7 @@ function SpellPicker({ catalog, learnedIds, onCancel, onAdd }: SpellPickerProps)
           type="search"
         />
         {visibleSpells.length > 0 ? (
-          <ul className="magic-catalog" aria-label="Spell catalog">
+          <ul className="magic-catalog" aria-label="Каталог заклинаний">
             {visibleSpells.map((spell) => {
               const learned = learnedIds.has(spell.id);
               const metadata = spellMetadata(spell);
@@ -98,21 +118,21 @@ function SpellPicker({ catalog, learnedIds, onCancel, onAdd }: SpellPickerProps)
                     checked={learned || selected.has(spell.id)}
                     onChange={(event) => selectSpell(spell.id, event.currentTarget.checked)}
                   />
-                  {learned && <Badge variant="light" color="gray">Learned</Badge>}
+                  {learned && <Badge variant="light" color="gray">Изучено</Badge>}
                 </li>
               );
             })}
           </ul>
         ) : (
           <Text size="sm" className="sheet-muted">
-            {catalog.length > 0 ? "No spells match your search." : "The current configuration contains no spells."}
+            {catalog.length > 0 ? "По вашему запросу ничего не найдено." : "В текущей конфигурации нет заклинаний."}
           </Text>
         )}
         <Group justify="space-between">
-          <Text size="sm" className="sheet-muted" role="status">{additions.length} selected</Text>
+          <Text size="sm" className="sheet-muted" role="status">Выбрано заклинаний: {additions.length}</Text>
           <Group gap="xs">
-            <Button variant="default" onClick={onCancel}>Cancel</Button>
-            <Button disabled={additions.length === 0} onClick={() => onAdd(additions)}>Add selected spells</Button>
+            <Button variant="default" onClick={onCancel}>Отмена</Button>
+            <Button disabled={additions.length === 0} onClick={() => onAdd(additions)}>Добавить выбранные</Button>
           </Group>
         </Group>
       </Stack>
@@ -155,9 +175,9 @@ export function Magic({ character, onChange, catalog, spellSlots }: MagicProps) 
     <Stack gap="xl">
       <section aria-labelledby="magic-active-title">
         <Group justify="space-between" gap="xs" mb="sm">
-          <Title className="sheet-title" order={2} id="magic-active-title">Active spells</Title>
+          <Title className="sheet-title" order={2} id="magic-active-title">Активные заклинания</Title>
           <Text className="magic-slot-count" size="sm" role="status" id="magic-slot-count">
-            {activeSpells.length} / {spellSlots} slots used
+            Занято ячеек: {activeSpells.length} / {spellSlots}
           </Text>
         </Group>
         <Paper className="sheet-panel" withBorder>
@@ -168,31 +188,31 @@ export function Magic({ character, onChange, catalog, spellSlots }: MagicProps) 
                   <Button
                     size="compact-sm"
                     variant="default"
-                    aria-label={`Deactivate ${spell.name}`}
+                    aria-label={`Деактивировать заклинание «${spell.name}»`}
                     onClick={() => deactivate(spell.id)}
                   >
-                    Deactivate
+                    Деактивировать
                   </Button>
                 </SpellRow>
               ))}
             </ul>
           ) : (
             <Text p="md" size="sm" className="sheet-muted">
-              {spellSlots === 0 ? "This class has no spell slots in the current configuration." : "No active spells yet."}
+              {spellSlots === 0 ? "В текущей конфигурации у этого класса нет ячеек заклинаний." : "Активных заклинаний пока нет."}
             </Text>
           )}
         </Paper>
         {hadExtraSlots && (
           <Text mt="xs" size="sm" className="sheet-muted">
-            Spells beyond the current slot limit remain learned and will be deactivated when you save.
+            Заклинания сверх лимита ячеек останутся в списке изученных, но деактивируются при сохранении.
           </Text>
         )}
       </section>
 
       <section aria-labelledby="magic-learned-title">
         <Group justify="space-between" gap="xs" mb="sm">
-          <Title className="sheet-title" order={2} id="magic-learned-title">Learned spells</Title>
-          <Button leftSection={<Plus size={17} />} onClick={() => setPickerOpen(true)}>Add spells</Button>
+          <Title className="sheet-title" order={2} id="magic-learned-title">Изученные заклинания</Title>
+          <Button leftSection={<Plus size={17} />} onClick={() => setPickerOpen(true)}>Добавить заклинания</Button>
         </Group>
         <Paper className="sheet-panel" withBorder>
           {character.spells.length ? (
@@ -200,33 +220,33 @@ export function Magic({ character, onChange, catalog, spellSlots }: MagicProps) 
               {character.spells.map((spell) => (
                 <SpellRow key={spell.id} spell={spell} onView={() => setViewing(spell)}>
                   {activeIds.has(spell.id) ? (
-                    <Badge variant="light" color="violet">Active</Badge>
+                    <Badge variant="light" color="violet">Активно</Badge>
                   ) : (
                     <Button
                       size="compact-sm"
                       variant="light"
-                      aria-label={`Activate ${spell.name}`}
+                      aria-label={`Активировать заклинание «${spell.name}»`}
                       aria-describedby={slotsFull ? "magic-slot-count" : undefined}
                       disabled={slotsFull}
                       onClick={() => activate(spell.id)}
                     >
-                      Activate
+                      Активировать
                     </Button>
                   )}
                   <Button
                     size="compact-sm"
                     variant="subtle"
                     color="gray"
-                    aria-label={`Forget ${spell.name}`}
+                    aria-label={`Забыть заклинание «${spell.name}»`}
                     onClick={() => setForgetting(spell)}
                   >
-                    Forget
+                    Забыть
                   </Button>
                 </SpellRow>
               ))}
             </ul>
           ) : (
-            <Text p="md" size="sm" className="sheet-muted">No learned spells yet.</Text>
+            <Text p="md" size="sm" className="sheet-muted">Изученных заклинаний пока нет.</Text>
           )}
         </Paper>
       </section>
@@ -249,18 +269,18 @@ export function Magic({ character, onChange, catalog, spellSlots }: MagicProps) 
             {viewing.description ? (
               <MarkdownPreview markdown={viewing.description} />
             ) : (
-              <Text size="sm" className="sheet-muted">This spell has no description.</Text>
+              <Text size="sm" className="sheet-muted">У этого заклинания нет описания.</Text>
             )}
           </Stack>
         </Modal>
       )}
       {forgetting && (
-        <Modal opened onClose={() => setForgetting(null)} title="Forget spell" centered>
+        <Modal opened onClose={() => setForgetting(null)} title="Забыть заклинание" centered>
           <Stack>
-            <Text>Forget {forgetting.name}?</Text>
+            <Text>Забыть заклинание «{forgetting.name}»?</Text>
             <Group justify="flex-end">
-              <Button variant="default" onClick={() => setForgetting(null)}>Cancel</Button>
-              <Button color="red" onClick={() => forget(forgetting.id)}>Forget spell</Button>
+              <Button variant="default" onClick={() => setForgetting(null)}>Отмена</Button>
+              <Button color="red" onClick={() => forget(forgetting.id)}>Забыть заклинание</Button>
             </Group>
           </Stack>
         </Modal>

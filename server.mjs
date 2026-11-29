@@ -22,7 +22,7 @@ app.use((request, response, next) => {
   const allowedHost = request.hostname === host || request.hostname === "localhost";
   const crossOrigin = request.method === "POST" && origin && origin !== `http://${request.get("host")}`;
   if (!allowedHost || crossOrigin) {
-    response.status(403).send("Open LittleSlime Characters from its local address.");
+    response.status(403).type("text/plain").send("Откройте LittleSlime по его локальному адресу.");
     return;
   }
   next();

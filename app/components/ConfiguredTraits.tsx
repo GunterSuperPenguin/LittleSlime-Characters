@@ -1,12 +1,19 @@
 import { Button, Group, Paper, Select, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
-import type { ConfigTrait } from "../config";
+import type { CharacterScores, ConfigTrait } from "../config";
 import type { Character } from "../model";
 import { traitBlock } from "../traits";
 import { MarkdownPreview } from "./MarkdownPreview";
 
-export function ConfiguredTraits({ character, catalog, onChange }: {
+const traitCategoryLabels = new Map([
+  ["general", "Общая"],
+  ["rare", "Редкая"],
+  ["epic", "Эпическая"],
+]);
+
+export function ConfiguredTraits({ character, scores, catalog, onChange }: {
   character: Character;
+  scores: CharacterScores;
   catalog: readonly ConfigTrait[];
   onChange: (character: Character) => void;
 }) {
@@ -15,36 +22,36 @@ export function ConfiguredTraits({ character, catalog, onChange }: {
   const available = catalog.filter((trait) => trait.category !== "origin" && !character.traitIds.includes(trait.id));
   const backstory = origins.find((trait) => trait.id === character.backstoryId);
   const selected = available.find((trait) => trait.id === selection);
-  const blocked = selected && traitBlock(character, selected, catalog);
+  const blocked = selected && traitBlock(character, selected, catalog, scores);
 
   if (!catalog.length && !character.backstoryId && !character.traitIds.length) return null;
 
   return (
     <Paper className="sheet-panel" withBorder p="md">
       <Stack gap="md">
-        <Title order={2} className="sheet-title">Backstory and traits</Title>
+        <Title order={2} className="sheet-title">Происхождение и черты</Title>
         <Select
-          label="Backstory"
-          placeholder="Choose a backstory"
+          label="Происхождение"
+          placeholder="Выберите происхождение"
           clearable
           searchable
           data={origins.map((trait) => ({
             value: trait.id,
             label: trait.name,
-            disabled: !!traitBlock({ ...character, backstoryId: trait.id }, trait, catalog),
+            disabled: !!traitBlock({ ...character, backstoryId: trait.id }, trait, catalog, scores),
           }))}
           value={backstory?.id ?? null}
           onChange={(backstoryId) => onChange({ ...character, backstoryId })}
         />
         {backstory?.description && <MarkdownPreview markdown={backstory.description} />}
         {character.backstoryId && !backstory && (
-          <Button variant="light" onClick={() => onChange({ ...character, backstoryId: null })}>Clear unavailable backstory</Button>
+          <Button variant="light" onClick={() => onChange({ ...character, backstoryId: null })}>Сбросить недоступное происхождение</Button>
         )}
         <Select
-          label="Trait"
-          placeholder="Choose a trait"
+          label="Черта"
+          placeholder="Выберите черту"
           searchable
-          data={available.map(({ id, name, category }) => ({ value: id, label: `${name} · ${category}` }))}
+          data={available.map(({ id, name, category }) => ({ value: id, label: `${name} · ${traitCategoryLabels.get(category) ?? category}` }))}
           value={selected?.id ?? null}
           onChange={setSelection}
         />
@@ -55,10 +62,10 @@ export function ConfiguredTraits({ character, catalog, onChange }: {
             {blocked && <Text c="orange.3" size="sm">{blocked}</Text>}
             <Group>
               <Button disabled={!!blocked} onClick={() => {
-                if (traitBlock(character, selected, catalog)) return;
+                if (traitBlock(character, selected, catalog, scores)) return;
                 onChange({ ...character, traitIds: [...character.traitIds, selected.id] });
                 setSelection(null);
-              }}>Add trait</Button>
+              }}>Добавить черту</Button>
             </Group>
           </Stack>
         )}
@@ -67,10 +74,10 @@ export function ConfiguredTraits({ character, catalog, onChange }: {
           return (
             <Stack key={id} gap="xs">
               <Group justify="space-between">
-                <Title order={3} size="h5">{trait?.name ?? "Unavailable trait"}</Title>
+                <Title order={3} size="h5">{trait?.name ?? "Недоступная черта"}</Title>
                 <Button variant="subtle" onClick={() => onChange({
                   ...character, traitIds: character.traitIds.filter((entry) => entry !== id),
-                })}>Remove trait</Button>
+                })}>Удалить черту</Button>
               </Group>
               {trait?.description && <MarkdownPreview markdown={trait.description} />}
             </Stack>

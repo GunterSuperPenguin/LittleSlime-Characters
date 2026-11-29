@@ -1,5 +1,7 @@
+import type { CharacterScore, CharacterScores } from "../config";
 import type { RoundingMode } from "../math";
 import { ATTRIBUTES, SKILL_GROUPS, formatRollModifier, type Character } from "../model";
+import { ScoreTooltip } from "./ScoreTooltip";
 import "./sidebar-stats.css";
 
 type SidebarStatsProps = {
@@ -11,50 +13,71 @@ type SidebarStatsProps = {
 export function SidebarStats({ character, maxHealth, status }: SidebarStatsProps) {
   return (
     <section className="sidebar-stats" aria-labelledby="sidebar-stats-title">
-      <h2 id="sidebar-stats-title">Character summary</h2>
+      <h2 id="sidebar-stats-title">Сведения о персонаже</h2>
       <dl className="sidebar-stats-details">
-        <dt>Name</dt>
-        <dd>{character.name.trim() || "Unnamed character"}</dd>
-        <dt>Race</dt>
+        <dt>Имя</dt>
+        <dd>{character.name.trim() || "Персонаж без имени"}</dd>
+        <dt>Раса</dt>
         <dd>{character.ancestry || "—"}</dd>
-        <dt>Class</dt>
+        <dt>Класс</dt>
         <dd>{character.characterClass || "—"}</dd>
-        <dt>Level</dt>
+        <dt>Уровень</dt>
         <dd>{character.level}</dd>
-        <dt>Health</dt>
-        <dd>{character.health} / {maxHealth} HP</dd>
+        <dt>Здоровье</dt>
+        <dd>{character.health.toLocaleString("ru-RU")} / {maxHealth.toLocaleString("ru-RU")} ХП</dd>
       </dl>
       {status && <p className="sidebar-stats-health-status" role="status">{status}</p>}
     </section>
   );
 }
 
-export function StatsTable({ character, roundingMode }: { character: Character; roundingMode: RoundingMode }) {
+function StatsRow({ label, score, roundingMode, className }: {
+  label: string;
+  score: CharacterScore;
+  roundingMode: RoundingMode;
+  className: string;
+}) {
+  const modified = score.sources.length > 0;
+  return (
+    <ScoreTooltip score={score} roundingMode={roundingMode}>
+      <tr className={className} tabIndex={modified ? 0 : undefined}>
+        <th scope="row"><span className={modified ? "score-modifier-label" : undefined}>{label}</span></th>
+        <td>{score.value}</td>
+        <td>{formatRollModifier(score.value, roundingMode, score.rollBonus)}</td>
+      </tr>
+    </ScoreTooltip>
+  );
+}
+
+export function StatsTable({ scores, roundingMode }: { scores: CharacterScores; roundingMode: RoundingMode }) {
   return (
     <section className="workbench-stats-column" aria-labelledby="stats-table-title">
-      <h2 id="stats-table-title">Character stats</h2>
-      <div className="sidebar-stats-scroll" role="region" aria-label="Ability scores and skill rolls" tabIndex={0}>
-        <table className="sidebar-stats-table" aria-label="Character scores and rolls">
+      <h2 id="stats-table-title">Характеристики и навыки</h2>
+      <div className="sidebar-stats-scroll" role="region" aria-label="Таблица характеристик и навыков" tabIndex={0}>
+        <table className="sidebar-stats-table" aria-label="Значения и роллы персонажа">
           <thead>
             <tr>
-              <th scope="col">Stat</th>
-              <th scope="col">Score</th>
-              <th scope="col">Roll</th>
+              <th scope="col">Параметр</th>
+              <th scope="col">Значение</th>
+              <th scope="col">Ролл</th>
             </tr>
           </thead>
           {SKILL_GROUPS.map(({ attribute, skills }) => (
             <tbody key={attribute}>
-              <tr className="sidebar-stats-attribute">
-                <th scope="row">{ATTRIBUTES.find(({ key }) => key === attribute)?.label}</th>
-                <td>{character.attributes[attribute]}</td>
-                <td>{formatRollModifier(character.attributes[attribute], roundingMode)}</td>
-              </tr>
+              <StatsRow
+                className="sidebar-stats-attribute"
+                label={ATTRIBUTES.find(({ key }) => key === attribute)?.label ?? attribute}
+                score={scores[attribute]}
+                roundingMode={roundingMode}
+              />
               {skills.map(({ key, label }) => (
-                <tr className="sidebar-stats-skill" key={key}>
-                  <th scope="row">{label}</th>
-                  <td>{character.skills[key]}</td>
-                  <td>{formatRollModifier(character.skills[key], roundingMode)}</td>
-                </tr>
+                <StatsRow
+                  key={key}
+                  className="sidebar-stats-skill"
+                  label={label}
+                  score={scores[key]}
+                  roundingMode={roundingMode}
+                />
               ))}
             </tbody>
           ))}

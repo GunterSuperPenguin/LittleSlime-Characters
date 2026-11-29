@@ -1,20 +1,22 @@
 [
   {
-    "name": "Lantern Spark",
+    "id": "spell-e2ae78d6bbc556e29623ee832c30599ec7d94b5e13ee7424f94c28b55ed0ed79-1",
+    "name": "Искра фонаря",
     "level": 0,
     "school": "cantrip",
     "type": "standard",
     "components": ["somatic"],
     "damage": 0,
-    "rich_description": "Light a small lantern within reach."
+    "rich_description": "Зажгите небольшой фонарь в пределах досягаемости."
   },
   {
-    "name": "Woven Ward",
+    "id": "spell-0864a56a467eddf662620fa3401d5cb94a7e2ad1ec3263bf33780c21afe0a37d-1",
+    "name": "Плетёный оберег",
     "level": 1,
     "school": "abjuration",
     "type": "standard",
     "components": ["verbal", "somatic"],
     "damage": 0,
-    "rich_description": "Weave a brief protective shimmer around an ally."
+    "rich_description": "Ненадолго окружите союзника мерцающей защитой."
   }
 ]

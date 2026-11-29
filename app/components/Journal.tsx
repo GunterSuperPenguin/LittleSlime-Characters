@@ -19,19 +19,19 @@ import { MarkdownPreview } from "./MarkdownPreview";
 import "./sheet.css";
 import "./journal.css";
 
-const untitled = "Untitled note";
+const untitled = "Запись без названия";
 const markdownLimit = 100_000;
 const alignmentOptions = [
-  { value: "left", label: "Left" },
-  { value: "center", label: "Center" },
-  { value: "right", label: "Right" },
-  { value: "justify", label: "Justified" },
+  { value: "left", label: "По левому краю" },
+  { value: "center", label: "По центру" },
+  { value: "right", label: "По правому краю" },
+  { value: "justify", label: "По ширине" },
 ];
 const fontSizes = Array.from({ length: JOURNAL_FONT_MAX - JOURNAL_FONT_MIN + 1 }, (_, index) => `${index + JOURNAL_FONT_MIN}`);
 const fontOptions = [
-  { value: "sans", label: "Sans serif" },
-  { value: "serif", label: "Serif" },
-  { value: "monospace", label: "Monospace" },
+  { value: "sans", label: "Без засечек" },
+  { value: "serif", label: "С засечками" },
+  { value: "monospace", label: "Моноширинный" },
 ];
 const fontFamilies: Record<JournalNote["fontFamily"], string> = {
   sans: "var(--mantine-font-family)",
@@ -39,10 +39,10 @@ const fontFamilies: Record<JournalNote["fontFamily"], string> = {
   monospace: "var(--mantine-font-family-monospace)",
 };
 const marks = [
-  { label: "Bold", Icon: Bold, opening: "**", closing: "**" },
-  { label: "Italic", Icon: Italic, opening: "*", closing: "*" },
-  { label: "Underline", Icon: Underline, opening: "<u>", closing: "</u>" },
-  { label: "Strikethrough", Icon: Strikethrough, opening: "~~", closing: "~~" },
+  { label: "Жирный", Icon: Bold, opening: "**", closing: "**" },
+  { label: "Курсив", Icon: Italic, opening: "*", closing: "*" },
+  { label: "Подчёркнутый", Icon: Underline, opening: "<u>", closing: "</u>" },
+  { label: "Зачёркнутый", Icon: Strikethrough, opening: "~~", closing: "~~" },
 ];
 
 type Mark = (typeof marks)[number];
@@ -120,7 +120,7 @@ function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
           <TextInput
             className="journal-title-input"
             ref={titleRef}
-            label="Note title"
+            label="Название записи"
             maxLength={100}
             value={note.title}
             onChange={(event) => onUpdate({ ...note, title: event.currentTarget.value })}
@@ -129,27 +129,27 @@ function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
               if (title !== note.title) onUpdate({ ...note, title });
             }}
           />
-          <ActionIcon aria-label="Delete note" title="Delete note" color="red.4" variant="subtle" size="lg" onClick={onRemove}>
+          <ActionIcon aria-label="Удалить запись" title="Удалить запись" color="red.4" variant="subtle" size="lg" onClick={onRemove}>
             <Trash2 size={18} />
           </ActionIcon>
         </Group>
         <fieldset className="journal-layout">
-          <legend>Note appearance</legend>
+          <legend>Оформление записи</legend>
           <div className="journal-layout-fields">
             <NativeSelect
-              label="Alignment"
+              label="Выравнивание"
               data={alignmentOptions}
               value={note.alignment}
               onChange={(event) => onUpdate({ ...note, alignment: event.currentTarget.value as JournalNote["alignment"] })}
             />
             <NativeSelect
-              label="Font size (px)"
+              label="Размер шрифта (пикс.)"
               data={fontSizes}
               value={String(note.fontSize)}
               onChange={(event) => onUpdate({ ...note, fontSize: Number(event.currentTarget.value) })}
             />
             <NativeSelect
-              label="Font family"
+              label="Шрифт"
               data={fontOptions}
               value={note.fontFamily}
               onChange={(event) => onUpdate({ ...note, fontFamily: event.currentTarget.value as JournalNote["fontFamily"] })}
@@ -157,13 +157,13 @@ function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
           </div>
         </fieldset>
         <Tabs defaultValue="write" keepMounted={false}>
-          <Tabs.List aria-label="Note view">
-            <Tabs.Tab value="write">Write</Tabs.Tab>
-            <Tabs.Tab value="preview">Preview</Tabs.Tab>
+          <Tabs.List aria-label="Режим работы с записью">
+            <Tabs.Tab value="write">Редактирование</Tabs.Tab>
+            <Tabs.Tab value="preview">Просмотр</Tabs.Tab>
           </Tabs.List>
           <Tabs.Panel value="write" pt="sm">
             <Stack gap="xs">
-              <Group gap={4} role="group" aria-label="Text formatting">
+              <Group gap={4} role="group" aria-label="Форматирование текста">
                 {marks.map((mark) => (
                   <ActionIcon
                     key={mark.label}
@@ -181,8 +181,7 @@ function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
               </Group>
               <Textarea
                 ref={editor}
-                label="Markdown"
-                aria-label="Note Markdown"
+                label="Текст записи (Markdown)"
                 className="journal-markdown-input"
                 rows={13}
                 resize="vertical"
@@ -192,7 +191,7 @@ function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
                   setMarkError(false);
                   onUpdate({ ...note, markdown: event.currentTarget.value });
                 }}
-                error={markError ? "This formatting would exceed the note length limit." : undefined}
+                error={markError ? "При таком форматировании запись превысит допустимую длину." : undefined}
               />
             </Stack>
           </Tabs.Panel>
@@ -204,7 +203,7 @@ function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
                   fontSize: note.fontSize,
                   fontFamily: fontFamilies[note.fontFamily],
                 }} />
-              ) : <Text className="sheet-muted" size="sm">This note is empty.</Text>}
+              ) : <Text className="sheet-muted" size="sm">Запись пуста.</Text>}
             </div>
           </Tabs.Panel>
         </Tabs>
@@ -247,12 +246,12 @@ export function Journal({ character, onChange }: {
   return (
     <section aria-labelledby="journal-title">
       <Group justify="space-between" mb="md">
-        <Title order={2} id="journal-title" className="sheet-title">Journal</Title>
-        <Button leftSection={<Plus size={17} />} onClick={addNote}>New note</Button>
+        <Title order={2} id="journal-title" className="sheet-title">Дневник</Title>
+        <Button leftSection={<Plus size={17} />} onClick={addNote}>Создать запись</Button>
       </Group>
       {selected ? (
         <div className="journal-grid">
-          <nav className="journal-notes" aria-label="Journal notes">
+          <nav className="journal-notes" aria-label="Записи дневника">
             {character.journal.map((note) => (
               <button
                 key={note.id}
@@ -276,19 +275,19 @@ export function Journal({ character, onChange }: {
         </div>
       ) : (
         <Paper className="sheet-panel" withBorder p="lg">
-          <Text className="sheet-muted" size="sm">This character has no journal notes.</Text>
+          <Text className="sheet-muted" size="sm">У этого персонажа пока нет записей в дневнике.</Text>
         </Paper>
       )}
-      <Modal opened={!!removing} onClose={() => setRemovingId(null)} title="Delete note" centered>
+      <Modal opened={!!removing} onClose={() => setRemovingId(null)} title="Удалить запись" centered>
         {removing && (
           <Stack>
-            <Text>Delete “{removing.title.trim() || untitled}” from this journal?</Text>
+            <Text>Удалить из дневника запись «{removing.title.trim() || untitled}»?</Text>
             <Group justify="flex-end">
-              <Button variant="default" onClick={() => setRemovingId(null)}>Cancel</Button>
+              <Button variant="default" onClick={() => setRemovingId(null)}>Отмена</Button>
               <Button color="red" onClick={() => {
                 setNotes(character.journal.filter(({ id }) => id !== removing.id));
                 setRemovingId(null);
-              }}>Delete note</Button>
+              }}>Удалить запись</Button>
             </Group>
           </Stack>
         )}

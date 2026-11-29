@@ -13,6 +13,6 @@ export function parseJson(raw: string, label: string): unknown {
   try {
     return JSON.parse(raw.replace(/^\uFEFF/, ""));
   } catch {
-    throw new StorageError(`${label} contains invalid JSON.`);
+    throw new StorageError(`Файл ${label} содержит некорректный JSON.`);
   }
 }

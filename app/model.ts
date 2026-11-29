@@ -1,22 +1,24 @@
-import { DEFAULT_ROUNDING_MODE, Divide, Subtract, type RoundingMode } from "./math";
+import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Subtract, type RoundingMode } from "./math";
 
 export const ATTRIBUTE_MIN = 5;
 export const ATTRIBUTE_MAX = 20;
 export const SKILL_MIN = 3;
 export const SKILL_MAX = 30;
 
-export function formatRollModifier(score: number, roundingMode: RoundingMode = DEFAULT_ROUNDING_MODE): string {
-  const roll = Divide(Subtract(score, 10), 2, roundingMode);
+export function formatRollModifier(score: number, roundingMode: RoundingMode = DEFAULT_ROUNDING_MODE, rollBonus = 0): string {
+  const difference = Subtract(score, 10, roundingMode, CALCULATION_PRECISION);
+  const baseRoll = Divide(difference, 2, roundingMode, CALCULATION_PRECISION);
+  const roll = Add(baseRoll, rollBonus, roundingMode);
   return roll >= 0 ? `+${roll}` : String(roll);
 }
 
 export const ATTRIBUTES = [
-  { key: "strength", label: "Strength", shortLabel: "STR" },
-  { key: "dexterity", label: "Dexterity", shortLabel: "DEX" },
-  { key: "constitution", label: "Constitution", shortLabel: "CON" },
-  { key: "intelligence", label: "Intelligence", shortLabel: "INT" },
-  { key: "wisdom", label: "Wisdom", shortLabel: "WIS" },
-  { key: "charisma", label: "Charisma", shortLabel: "CHA" },
+  { key: "strength", label: "Сила", shortLabel: "СИЛ", englishLabel: "Strength" },
+  { key: "dexterity", label: "Ловкость", shortLabel: "ЛОВ", englishLabel: "Dexterity" },
+  { key: "constitution", label: "Телосложение", shortLabel: "ТЕЛ", englishLabel: "Constitution" },
+  { key: "intelligence", label: "Интеллект", shortLabel: "ИНТ", englishLabel: "Intelligence" },
+  { key: "wisdom", label: "Мудрость", shortLabel: "МДР", englishLabel: "Wisdom" },
+  { key: "charisma", label: "Харизма", shortLabel: "ХАР", englishLabel: "Charisma" },
 ] as const;
 
 export type AttributeKey = (typeof ATTRIBUTES)[number]["key"];
@@ -24,54 +26,54 @@ export type AttributeKey = (typeof ATTRIBUTES)[number]["key"];
 export const SKILL_GROUPS = [
   {
     attribute: "strength",
-    skills: [{ key: "athletics", label: "Athletics" }],
+    skills: [{ key: "athletics", label: "Атлетика", englishLabel: "Athletics" }],
   },
   {
     attribute: "dexterity",
     skills: [
-      { key: "acrobatics", label: "Acrobatics" },
-      { key: "sleightOfHand", label: "Sleight of Hand" },
-      { key: "stealth", label: "Stealth" },
+      { key: "acrobatics", label: "Акробатика", englishLabel: "Acrobatics" },
+      { key: "sleightOfHand", label: "Ловкость рук", englishLabel: "Sleight of Hand" },
+      { key: "stealth", label: "Скрытность", englishLabel: "Stealth" },
     ],
   },
   {
     attribute: "constitution",
     skills: [
-      { key: "immunity", label: "Immunity" },
-      { key: "balance", label: "Balance" },
-      { key: "resistance", label: "Resistance" },
-      { key: "tempering", label: "Tempering" },
+      { key: "immunity", label: "Иммунитет", englishLabel: "Immunity" },
+      { key: "balance", label: "Баланс", englishLabel: "Balance" },
+      { key: "resistance", label: "Стойкость", englishLabel: "Resistance" },
+      { key: "tempering", label: "Закалка", englishLabel: "Tempering" },
     ],
   },
   {
     attribute: "intelligence",
     skills: [
-      { key: "magic", label: "Magic" },
-      { key: "religion", label: "Religion" },
-      { key: "nature", label: "Nature" },
-      { key: "history", label: "History" },
-      { key: "investigation", label: "Investigation" },
-      { key: "technology", label: "Technology" },
+      { key: "magic", label: "Магия", englishLabel: "Magic" },
+      { key: "religion", label: "Религия", englishLabel: "Religion" },
+      { key: "nature", label: "Природа", englishLabel: "Nature" },
+      { key: "history", label: "История", englishLabel: "History" },
+      { key: "investigation", label: "Расследование", englishLabel: "Investigation" },
+      { key: "technology", label: "Технология", englishLabel: "Technology" },
     ],
   },
   {
     attribute: "wisdom",
     skills: [
-      { key: "medicine", label: "Medicine" },
-      { key: "perception", label: "Perception" },
-      { key: "insight", label: "Insight" },
-      { key: "survival", label: "Survival" },
-      { key: "animalHandling", label: "Animal Handling" },
+      { key: "medicine", label: "Медицина", englishLabel: "Medicine" },
+      { key: "perception", label: "Восприятие", englishLabel: "Perception" },
+      { key: "insight", label: "Проницательность", englishLabel: "Insight" },
+      { key: "survival", label: "Выживание", englishLabel: "Survival" },
+      { key: "animalHandling", label: "Уход за животными", englishLabel: "Animal Handling" },
     ],
   },
   {
     attribute: "charisma",
     skills: [
-      { key: "deception", label: "Deception" },
-      { key: "intimidation", label: "Intimidation" },
-      { key: "performance", label: "Performance" },
-      { key: "persuasion", label: "Persuasion" },
-      { key: "charm", label: "Charm" },
+      { key: "deception", label: "Обман", englishLabel: "Deception" },
+      { key: "intimidation", label: "Запугивание", englishLabel: "Intimidation" },
+      { key: "performance", label: "Выступление", englishLabel: "Performance" },
+      { key: "persuasion", label: "Убеждение", englishLabel: "Persuasion" },
+      { key: "charm", label: "Очарование", englishLabel: "Charm" },
     ],
   },
 ] as const;
@@ -130,11 +132,11 @@ export interface JournalNote {
 }
 
 export const COMBAT_FIELDS = [
-  { key: "attack", label: "Attack roll" },
-  { key: "actions", label: "Actions" },
-  { key: "counter_actions", label: "Counteractions" },
-  { key: "kd", label: "CD" },
-  { key: "helmet_kd", label: "Head CD" },
+  { key: "attack", label: "Ролл атаки" },
+  { key: "actions", label: "Действия" },
+  { key: "counter_actions", label: "Контрдействия" },
+  { key: "kd", label: "КД" },
+  { key: "helmet_kd", label: "КД головы" },
 ] as const;
 
 export interface Character {

@@ -586,3 +586,9 @@ body {
 @container (max-width: 49rem) {
   .workbench-hero-combat { grid-template-columns: minmax(0, 1fr); }
 }
+
+@container (max-width: 26rem) {
+  .workbench-combat-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

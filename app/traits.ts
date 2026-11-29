@@ -1,22 +1,22 @@
-import type { ConfigTrait } from "./config";
+import type { CharacterScores, ConfigTrait } from "./config";
 import { ATTRIBUTES, SKILL_GROUPS, type Character } from "./model";
 
-const aliases = [
-  ["сила", "strength"], ["ловкость", "dexterity"], ["телосложение", "constitution"],
-  ["интеллект", "intelligence"], ["мудрость", "wisdom"], ["харизма", "charisma"],
-  ["атлетика", "athletics"], ["скрытность", "stealth"], ["медицина", "medicine"],
-  ["баланс", "balance"], ["выживание", "survival"], ["уровень", "level"],
-];
-
-export function traitBlock(character: Character, trait: ConfigTrait, catalog: readonly ConfigTrait[]): string | null {
-  const scores = new Map<string, number>([["level", character.level]]);
-  for (const { key, label } of ATTRIBUTES) scores.set(label.toLowerCase(), character.attributes[key]);
-  for (const { skills } of SKILL_GROUPS) {
-    for (const { key, label } of skills) scores.set(label.toLowerCase(), character.skills[key]);
+export function traitBlock(character: Character, trait: ConfigTrait, catalog: readonly ConfigTrait[], characterScores: CharacterScores): string | null {
+  const scores = new Map<string, { label: string; value: number }>();
+  const level = { label: "Уровень", value: character.level };
+  scores.set("level", level);
+  scores.set("уровень", level);
+  for (const { key, label, englishLabel } of ATTRIBUTES) {
+    const score = { label, value: characterScores[key].value };
+    scores.set(label.toLowerCase(), score);
+    scores.set(englishLabel.toLowerCase(), score);
   }
-  for (const [alias, label] of aliases) {
-    const value = scores.get(label);
-    if (value !== undefined) scores.set(alias, value);
+  for (const { skills } of SKILL_GROUPS) {
+    for (const { key, label, englishLabel } of skills) {
+      const score = { label, value: characterScores[key].value };
+      scores.set(label.toLowerCase(), score);
+      scores.set(englishLabel.toLowerCase(), score);
+    }
   }
 
   const source = trait.prerequisites.replace(/\*\*/g, "").trim();
@@ -25,20 +25,25 @@ export function traitBlock(character: Character, trait: ConfigTrait, catalog: re
     const limit = /^(.+?)\s*(>=|<=|≥|≤)\s*(\d+)$/u.exec(clause);
     if (limit) {
       const score = scores.get(limit[1].trim().toLowerCase());
-      if (score === undefined) return "This requirement cannot be verified from the character sheet.";
+      if (score === undefined) return "Это требование нельзя проверить по листу персонажа.";
       const down = limit[2] === "≤" || limit[2] === "<=";
-      if (down ? score > Number(limit[3]) : score < Number(limit[3])) return `Requires ${clause}.`;
+      const threshold = Number(limit[3]);
+      if (down ? score.value > threshold : score.value < threshold) {
+        return `Требование: ${score.label} ${down ? "≤" : "≥"} ${limit[3]}.`;
+      }
       continue;
     }
     if (/^(?:происхождение|backstory)\s+«[^»]+»(?:\s+или\s+«[^»]+»)*$/iu.test(clause)) {
       const names = [...clause.matchAll(/«([^»]+)»/gu)].map((entry) => entry[1].toLowerCase());
-      if (!backstory || !names.includes(backstory.name.toLowerCase())) return `Requires ${clause}.`;
+      if (!backstory || !names.includes(backstory.name.toLowerCase())) {
+        return `Требование: ${clause.replace(/^backstory\b/iu, "Происхождение")}.`;
+      }
       continue;
     }
     const spells = /^Доступ к (запрещённым )?заклинаниям\s+(\d+)-го круга или выше$/iu.exec(clause);
     if (spells && character.spells.some(({ level, type }) => level !== null && level >= Number(spells[2])
       && (!spells[1] || type === "forbidden"))) continue;
-    return "This requirement cannot be verified from the character sheet.";
+    return "Это требование нельзя проверить по листу персонажа.";
   }
   return null;
 }
