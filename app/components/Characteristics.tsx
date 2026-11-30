@@ -17,12 +17,16 @@ import {
   ATTRIBUTE_MAX,
   ATTRIBUTE_MIN,
   ATTRIBUTES,
-  EDITABLE_COMBAT_FIELDS,
+  COIN_DENOMINATIONS,
+  MAX_WALLET_COINS,
   SKILL_GROUPS,
   SKILL_MAX,
   SKILL_MIN,
+  calculateWalletWeight,
+  countWalletCoins,
   formatRollModifier,
   type Character,
+  type Wallet,
 } from "../model";
 import { IdentityField } from "./IdentityField";
 import { ScoreTooltip } from "./ScoreTooltip";
@@ -34,7 +38,6 @@ type CharacterProps = {
   classes: readonly ConfigIdentity[];
   races: readonly ConfigIdentity[];
   scores: CharacterScores;
-  configuredCombat: readonly { label: string; value: string }[];
   roundingMode: RoundingMode;
 };
 
@@ -45,9 +48,10 @@ type IntegerInputProps = {
   max: number;
   onChange: (value: number) => void;
   compact?: boolean;
+  strict?: boolean;
 };
 
-function IntegerInput({ label, value, min, max, onChange, compact }: IntegerInputProps) {
+function IntegerInput({ label, value, min, max, onChange, compact, strict }: IntegerInputProps) {
   const [draft, setDraft] = useState<number | string | null>(null);
 
   return (
@@ -57,7 +61,7 @@ function IntegerInput({ label, value, min, max, onChange, compact }: IntegerInpu
       value={draft ?? value}
       min={min}
       max={max}
-      clampBehavior="none"
+      clampBehavior={strict ? "strict" : "none"}
       allowNegative={min < 0}
       allowDecimal={false}
       allowLeadingZeros={false}
@@ -111,7 +115,42 @@ export function CharacterHealth({ character, onChange, maxHealth, roundingMode, 
   );
 }
 
-export function Characteristics({ character, onChange, classes, races, scores, configuredCombat, roundingMode }: CharacterProps) {
+const walletNumberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+
+export function CharacterWallet({ wallet, onChange, titleId = "wallet-title" }: {
+  wallet: Wallet;
+  onChange: (wallet: Wallet) => void;
+  titleId?: string;
+}) {
+  const coinCount = countWalletCoins(wallet);
+  return (
+    <Paper component="section" className="sheet-panel" withBorder p="md" aria-labelledby={titleId}>
+      <Title className="sheet-title" order={2} id={titleId} mb="sm">Кошелёк</Title>
+      <Stack gap="sm">
+        <SimpleGrid type="container" cols={{ base: 1, "14rem": 2 }} spacing="sm">
+          {COIN_DENOMINATIONS.map(({ key, label }) => (
+            <IntegerInput
+              key={key}
+              label={label}
+              min={0}
+              max={MAX_WALLET_COINS - coinCount + wallet[key]}
+              strict
+              value={wallet[key]}
+              onChange={(amount) => onChange({ ...wallet, [key]: amount })}
+            />
+          ))}
+        </SimpleGrid>
+        <Group gap="xs" justify="space-between">
+          <Text className="sheet-muted" size="sm">Монеты: {walletNumberFormat.format(coinCount)} / {walletNumberFormat.format(MAX_WALLET_COINS)}</Text>
+          <Text className="sheet-muted" size="sm">Вес монет: {walletNumberFormat.format(calculateWalletWeight(wallet))}</Text>
+        </Group>
+      </Stack>
+    </Paper>
+  );
+}
+
+export function Characteristics({ character, onChange, classes, races, scores, roundingMode }: CharacterProps) {
+  const wallet = character.wallet;
   return (
     <Stack gap="xl">
       <SimpleGrid type="container" cols={{ base: 1, "33rem": 2 }} spacing="lg">
@@ -147,24 +186,7 @@ export function Characteristics({ character, onChange, classes, races, scores, c
             />
           </SimpleGrid>
         </Paper>
-        <Paper component="section" className="sheet-panel" withBorder p="md" aria-labelledby="combat-details-title">
-          <Title className="sheet-title" order={2} id="combat-details-title" mb="sm">Боевые параметры</Title>
-          <SimpleGrid type="container" cols={{ base: 1, "14rem": 2 }} spacing="sm">
-            {configuredCombat.map(({ label, value }) => (
-              <TextInput key={label} label={label} value={value} readOnly />
-            ))}
-            {EDITABLE_COMBAT_FIELDS.map(({ key, label }) => (
-              <NumberInput key={key} label={label} value={character[key] ?? ""} allowDecimal={false}
-                allowNegative={false} max={Number.MAX_SAFE_INTEGER}
-                onChange={(value) => {
-                  if (value === "" || (typeof value === "number" && Number.isSafeInteger(value) && value >= 0)) {
-                    onChange({ ...character, [key]: value === "" ? null : value });
-                  }
-                }}
-              />
-            ))}
-          </SimpleGrid>
-        </Paper>
+        <CharacterWallet wallet={wallet} onChange={(wallet) => onChange({ ...character, wallet })} />
       </SimpleGrid>
 
       <section aria-labelledby="sheet-attributes-title">
@@ -194,7 +216,7 @@ export function Characteristics({ character, onChange, classes, races, scores, c
                       <Text size="xs" className="sheet-muted">База</Text>
                     </div>
                     <div className="sheet-score-roll">
-                      <Text fw={700} lh={1.1}>{formatRollModifier(score.value, roundingMode, score.rollBonus)}</Text>
+                      <Text fw={700} lh={1.1}>{formatRollModifier(score.value, roundingMode, score.rollBonus, score.rollOverride)}</Text>
                       <Text size="xs" className="sheet-muted">Ролл</Text>
                     </div>
                   </Group>
@@ -243,7 +265,7 @@ export function Characteristics({ character, onChange, classes, races, scores, c
                               {score.base !== score.value && <Text size="xs" c="violet.3">Итого: {score.value}</Text>}
                             </Table.Td>
                             <Table.Td className="sheet-roll-cell">
-                              {formatRollModifier(score.value, roundingMode, score.rollBonus)}
+                              {formatRollModifier(score.value, roundingMode, score.rollBonus, score.rollOverride)}
                             </Table.Td>
                           </Table.Tr>
                         </ScoreTooltip>

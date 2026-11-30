@@ -1,28 +1,40 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { calculateCharacterScores, findConfigIdentity, getConfigFileName, getSpellSlots, type ConfigSummary } from "./config";
-import { collectConfigFiles, MAX_CONFIG_BYTES, parseConfig, type LoadedConfig } from "./config.server";
+import { MAX_AVATAR_BYTES, readAvatarDataUrl } from "./avatar";
+import { calculateCharacterRules } from "./character-rules";
+import { findConfigIdentity, getConfigFileName, type ConfigSummary } from "./config";
+import { collectConfigFiles, MAX_CONFIG_BYTES, parseConfig, type ConfigFiles, type LoadedConfig } from "./config.server";
+import { canStartWithQuality, validateCreation } from "./creation";
+import { fetchGitHubConfig } from "./github-config.server";
+import {
+  DEFAULT_INVENTORY_CONFIG, INVENTORY_FIELDS, inventoryCategoryId, type InventoryConfig, type InventoryFieldKey,
+} from "./inventory-config";
+import { getItemBuffs } from "./item-buffs";
+import { itemBuffMatchesDefinition, readItemBuffs } from "./item-buffs.server";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
 import { traitBlock } from "./traits";
-import { type RoundingMode } from "./math";
+import { DEFAULT_ROUNDING_MODE, type RoundingMode } from "./math";
 import {
   ATTRIBUTES,
-  EDITABLE_COMBAT_FIELDS,
   ATTRIBUTE_MAX,
   ATTRIBUTE_MIN,
-  ITEM_CATEGORIES,
+  COIN_DENOMINATIONS,
+  countWalletCoins,
+  createEmptyWallet,
   ITEM_QUALITIES,
   JOURNAL_ALIGNMENTS,
   JOURNAL_FONTS,
   JOURNAL_FONT_MAX,
   JOURNAL_FONT_MIN,
+  MAX_WALLET_COINS,
   SKILL_GROUPS,
   SKILL_MAX,
   SKILL_MIN,
   type Character,
   type InventoryItem,
   type Spell,
+  type Wallet,
 } from "./model";
 
 export { MAX_CONFIG_BYTES, StorageError };
@@ -33,7 +45,20 @@ const charactersDirectory = join(dataDirectory, "characters");
 const configsDirectory = join(dataDirectory, "configs");
 const settingsFile = join(dataDirectory, "settings.json");
 const skills = SKILL_GROUPS.flatMap(({ skills }) => [...skills]);
-const legacyCombatFields = ["attack", "actions", "counter_actions"] as const;
+const legacyCombatFields = ["attack", "actions", "counter_actions", "kd", "helmet_kd"] as const;
+const githubSourceFilename = ".github-source.json";
+const configOperations = new Map<string, Promise<void>>();
+
+type StoredGitHubSource = { url: string; snapshot: string };
+
+function withConfigAccess<T>(id: string, operation: () => Promise<T>): Promise<T> {
+  const result = (configOperations.get(id) ?? Promise.resolve()).then(operation);
+  const finished = result.then(() => {}, () => {});
+  configOperations.set(id, finished);
+  return result.finally(() => {
+    if (configOperations.get(id) === finished) configOperations.delete(id);
+  });
+}
 
 function getErrorCode(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
@@ -75,6 +100,35 @@ function readScores<Key extends string>(
   return Object.fromEntries(fields.map(({ key, label }) => [key, readNumber(value[key], label, min, max)])) as Record<Key, number>;
 }
 
+function readInventoryDetails(value: unknown): InventoryItem["details"] {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) throw new StorageError("Параметры предмета должны быть записаны в виде объекта.");
+  return Object.fromEntries(Object.entries(value).map(([key, data]) => {
+    const field = Object.hasOwn(INVENTORY_FIELDS, key) ? INVENTORY_FIELDS[key as InventoryFieldKey] : undefined;
+    if (!field || field.storage !== "details") throw new StorageError("Неизвестный параметр предмета.");
+    if (field.type === "number") return [key, readNumber(data, field.label, field.min, field.max, !field.allowDecimal)];
+    if (field.type === "checkbox") {
+      if (typeof data !== "boolean") throw new StorageError(`Для признака «${field.label}» допустимы значения true и false.`);
+      return [key, data];
+    }
+    return [key, readText(data, field.label, field.type === "text" ? field.maxLength : 100)];
+  }));
+}
+
+function readWallet(value: unknown): Wallet {
+  const wallet = createEmptyWallet();
+  if (value === undefined) return wallet;
+  if (!isRecord(value)) throw new StorageError("Кошелёк должен содержать количество монет каждого номинала.");
+
+  for (const { key, label } of COIN_DENOMINATIONS) {
+    wallet[key] = readNumber(value[key], label, 0, MAX_WALLET_COINS);
+  }
+  if (countWalletCoins(wallet) > MAX_WALLET_COINS) {
+    throw new StorageError(`В кошельке может быть не больше ${MAX_WALLET_COINS} монет.`);
+  }
+  return wallet;
+}
+
 function readInventory(value: unknown): InventoryItem[] {
   if (!Array.isArray(value)) {
     throw new StorageError("Инвентарь должен содержать список предметов.");
@@ -89,7 +143,8 @@ function readInventory(value: unknown): InventoryItem[] {
       throw new StorageError("Идентификаторы предметов в инвентаре должны быть уникальными.");
     }
     ids.add(id);
-    if (typeof item.category !== "string" || !ITEM_CATEGORIES.includes(item.category)) {
+    const category = typeof item.category === "string" ? inventoryCategoryId(item.category) : "";
+    if (!/^[a-z0-9][a-z0-9_-]{0,99}$/.test(category)) {
       throw new StorageError("Выберите допустимую категорию предмета.");
     }
     const quality = item.quality === "Excellent" ? "Magnificent" : item.quality === "Masterwork" ? "Masterful" : item.quality;
@@ -99,14 +154,17 @@ function readInventory(value: unknown): InventoryItem[] {
     if (typeof item.equipped !== "boolean") {
       throw new StorageError("Для признака «Экипирован» допустимы значения true и false.");
     }
+    if (item.ignoresArmorTypePenalties !== undefined && typeof item.ignoresArmorTypePenalties !== "boolean") {
+      throw new StorageError("Некорректное исключение из штрафов типа брони.");
+    }
     return {
       id,
       name: readText(item.name, "Название предмета", 100, true),
-      category: item.category,
+      category,
       quantity: readNumber(item.quantity, "Количество предметов", 1, Number.MAX_SAFE_INTEGER),
       weight: readNumber(item.weight, "Вес предмета", 0, Number.MAX_SAFE_INTEGER, false),
       equipped: item.equipped,
-      description: readText(item.description, "Описание предмета", 4000),
+      description: readMarkdown(item.description, INVENTORY_FIELDS.description.label, INVENTORY_FIELDS.description.maxLength),
       quality,
       cooldown: readNumber(item.cooldown ?? 0, "Базовая перезарядка", 0, Number.MAX_SAFE_INTEGER),
       axeBlade: item.axeBlade === true,
@@ -115,6 +173,10 @@ function readInventory(value: unknown): InventoryItem[] {
       piercing: readNumber(item.piercing, "Колющий урон", 0, Number.MAX_SAFE_INTEGER),
       bludgeoning: readNumber(item.bludgeoning, "Дробящий урон", 0, Number.MAX_SAFE_INTEGER),
       severity: readNumber(item.severity, "Тяжесть", 0, Number.MAX_SAFE_INTEGER),
+      ...(item.templateId === undefined ? {} : { templateId: readText(item.templateId, "Идентификатор шаблона предмета", 100, true) }),
+      ...(item.buffs === undefined ? {} : { buffs: readItemBuffs(item.buffs, String(item.name)) }),
+      ...(item.ignoresArmorTypePenalties === undefined ? {} : { ignoresArmorTypePenalties: item.ignoresArmorTypePenalties }),
+      details: readInventoryDetails(item.details),
     };
   });
 }
@@ -169,6 +231,9 @@ function readCharacter(value: unknown): Character {
   if (!isRecord(value) || !isFolderId(value.id)) {
     throw new StorageError("Некорректный идентификатор персонажа.");
   }
+  if (value.configId !== undefined && !isFolderId(value.configId)) {
+    throw new StorageError("Некорректный идентификатор конфигурации персонажа.");
+  }
   const spells = readCharacterEntries<Spell>(value.spells, "Изученные заклинания", (entry, id) => ({
     id,
     name: readText(entry.name, "Название заклинания", MAX_CONFIG_BYTES, true),
@@ -181,20 +246,24 @@ function readCharacter(value: unknown): Character {
   const traitIds = value.traitIds ?? [];
   if (!Array.isArray(traitIds) || traitIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 100)
     || new Set(traitIds).size !== traitIds.length) throw new StorageError("Идентификаторы черт должны быть допустимыми и уникальными.");
+  const avatar = readAvatarDataUrl(value.avatar);
+  if (value.avatar != null && !avatar) {
+    throw new StorageError(`Аватар должен быть изображением PNG, JPEG, SVG, GIF или WebP размером до ${MAX_AVATAR_BYTES / 1024 / 1024} МиБ.`);
+  }
   return {
     backstoryId: value.backstoryId == null ? null : readText(value.backstoryId, "Идентификатор происхождения", 100, true),
     traitIds,
     id: value.id,
+    ...(value.configId === undefined ? {} : { configId: value.configId }),
     name: readText(value.name, "Имя персонажа", 100, true),
+    ...(value.avatar === undefined ? {} : { avatar }),
     ancestry: readText(value.ancestry, "Раса", 100),
     characterClass: readText(value.characterClass, "Класс", 100),
     level: readNumber(value.level, "Уровень", 1, 999),
-    ...Object.fromEntries(EDITABLE_COMBAT_FIELDS.map(({ key, label }) => [key,
-      value[key] == null ? null : readNumber(value[key], label, 0, Number.MAX_SAFE_INTEGER),
-    ])),
     health: readNumber(value.health, "Текущие ХП", Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
     attributes: readScores(value.attributes, ATTRIBUTES, ATTRIBUTE_MIN, ATTRIBUTE_MAX),
     skills: readScores(value.skills, skills, SKILL_MIN, SKILL_MAX),
+    wallet: readWallet(value.wallet),
     inventory: readInventory(value.inventory),
     abilities: readCharacterEntries(value.abilities, "Способности", (entry, id) => ({
       id,
@@ -339,8 +408,9 @@ export async function createCharacter(name: string): Promise<Character> {
     characterClass: "",
     level: 1,
     health: 20,
-    attributes: Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, ATTRIBUTE_MIN])) as Character["attributes"],
+    attributes: Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, 5])) as Character["attributes"],
     skills: Object.fromEntries(skills.map(({ key }) => [key, SKILL_MIN])) as Character["skills"],
+    wallet: createEmptyWallet(),
     inventory: [],
     abilities: [],
     backstoryId: null,
@@ -353,20 +423,103 @@ export async function createCharacter(name: string): Promise<Character> {
   return character;
 }
 
+function validateInventoryBuffs(item: InventoryItem, config: InventoryConfig, previous?: InventoryItem) {
+  const inherited = getItemBuffs({ ...item, buffs: undefined }, config);
+  const existing = new Set([...(previous ? getItemBuffs(previous, config) : []), ...inherited]
+    .map((buff) => JSON.stringify(buff)));
+  for (const buff of item.buffs ?? []) {
+    if (existing.has(JSON.stringify(buff))) continue;
+    const definition = config.buffs.find(({ slug }) => slug === buff.tag);
+    if (!definition || !itemBuffMatchesDefinition(buff, definition)) {
+      throw new StorageError(`Выберите допустимый бонус для «${item.name}» из активной конфигурации.`);
+    }
+  }
+}
+
+export async function createCharacterFromDraft(configId: string, value: unknown): Promise<Character> {
+  if (!isRecord(value) || !isFolderId(configId)) {
+    throw new StorageError("Выберите систему и заполните данные персонажа.");
+  }
+  const [config, roundingOverride] = await Promise.all([loadConfig(configId), getRoundingMode()]);
+  const character = readCharacter({
+    id: randomUUID(),
+    configId: config.summary.id,
+    name: value.name,
+    avatar: value.avatar,
+    ancestry: value.ancestry ?? "",
+    characterClass: value.characterClass ?? "",
+    level: value.level,
+    health: 0,
+    attributes: value.attributes,
+    skills: value.skills,
+    wallet: value.wallet,
+    inventory: value.inventory ?? [],
+    backstoryId: value.backstoryId,
+    traitIds: value.traitIds,
+  });
+  const roundingMode = roundingOverride ?? config.roundingMode ?? DEFAULT_ROUNDING_MODE;
+  const error = validateCreation(character, config, roundingMode);
+  if (error) throw new StorageError(error);
+
+  for (const item of character.inventory) {
+    if (!config.inventory.categories.some(({ id }) => id === item.category)) {
+      throw new StorageError(`Выберите категорию для «${item.name}» из выбранной конфигурации.`);
+    }
+    if (item.templateId) {
+      const template = config.inventory.templates.find(({ id }) => id === item.templateId);
+      if (!template || inventoryCategoryId(template.item.category) !== item.category) {
+        throw new StorageError(`Шаблон «${item.name}» отсутствует в выбранной категории.`);
+      }
+      if (template.explicitQuality && !canStartWithQuality(template.item.quality)) {
+        throw new StorageError(`Фиксированное качество шаблона «${template.item.name}» выше допустимого для стартового предмета.`);
+      }
+    }
+    validateInventoryBuffs(item, config.inventory);
+  }
+
+  const race = findConfigIdentity(config.races, character.ancestry);
+  const characterClass = findConfigIdentity(config.classes, character.characterClass);
+  character.ancestry = race?.name ?? character.ancestry;
+  character.characterClass = characterClass?.name ?? character.characterClass;
+  character.health = calculateCharacterRules(character, race, characterClass, config.bonuses, roundingMode, config.inventory).maxHealth;
+  await createDataFile(charactersDirectory, character.id, "main.json", jsonText(character));
+  return character;
+}
+
 export async function saveCharacter(value: unknown): Promise<Character> {
   const character = readCharacter(value);
   const { path } = await findDataFile(charactersDirectory, character.id, "main.json");
   const { character: previous, stored } = await readCharacterFile(path, character.id);
+  if (isRecord(value) && value.wallet === undefined) character.wallet = previous.wallet;
+  if (character.avatar === undefined) character.avatar = previous.avatar;
+  character.configId = previous.configId;
   const addedTraits = character.traitIds.filter((id) => !previous.traitIds.includes(id));
   const changedBackstory = character.backstoryId !== null && character.backstoryId !== previous.backstoryId;
-  if (character.activeSpellIds.length > 0 || addedTraits.length || changedBackstory) {
-    const selected = await getSelectedConfig();
+  const previousItems = new Map(previous.inventory.map((item) => [item.id, item]));
+  const changedCategories = new Set(character.inventory.filter(({ id, category }) => previousItems.get(id)?.category !== category)
+    .map(({ category }) => category));
+  const changedBuffedItems = character.inventory.filter((item) => item.buffs?.length
+    && JSON.stringify(item.buffs) !== JSON.stringify(previousItems.get(item.id)?.buffs));
+  if (character.activeSpellIds.length > 0 || addedTraits.length || changedBackstory || changedCategories.size || changedBuffedItems.length) {
+    const [available, roundingOverride] = await Promise.all([listConfigs(), getRoundingMode()]);
+    const selected = available.find(({ id }) => id === character.configId) ?? await getSelectedConfig(available);
     const config = selected ? await loadConfig(selected.id) : null;
+    const inventoryConfig = config?.inventory ?? DEFAULT_INVENTORY_CONFIG;
+    if (changedCategories.size) {
+      const allowed = inventoryConfig.categories;
+      for (const category of changedCategories) {
+        if (!allowed.some(({ id }) => id === category)) throw new StorageError("Выберите категорию предмета из активной конфигурации.");
+      }
+    }
+    for (const item of changedBuffedItems) validateInventoryBuffs(item, inventoryConfig, previousItems.get(item.id));
     const catalog = config?.traits ?? [];
-    const scores = calculateCharacterScores(
+    const rules = calculateCharacterRules(
       character,
       findConfigIdentity(config?.races ?? [], character.ancestry),
       findConfigIdentity(config?.classes ?? [], character.characterClass),
+      config?.bonuses ?? [],
+      roundingOverride ?? config?.roundingMode ?? DEFAULT_ROUNDING_MODE,
+      inventoryConfig,
     );
     if (changedBackstory && !catalog.some(({ id, category }) => id === character.backstoryId && category === "origin")) {
       throw new StorageError("Выберите происхождение из активной конфигурации.");
@@ -376,13 +529,12 @@ export async function saveCharacter(value: unknown): Promise<Character> {
       if (!trait || (addedTraits.includes(trait.id) && trait.category === "origin")) {
         throw new StorageError("Выберите черту из активной конфигурации.");
       }
-      const reason = traitBlock(character, trait, catalog, scores);
+      const reason = traitBlock(character, trait, catalog, rules.scores);
       if (reason) throw new StorageError(`${trait.name}: ${reason}`);
     }
-    const slots = getSpellSlots(config?.classes ?? [], character.characterClass);
-    character.activeSpellIds = character.activeSpellIds.slice(0, slots);
+    character.activeSpellIds = character.activeSpellIds.slice(0, rules.spellSlots);
   }
-  // Preserve old character data without accepting updates to fields now driven by the race.
+  // Preserve previously saved values for combat fields that are now derived.
   const legacyCombat = isRecord(stored)
     ? Object.fromEntries(legacyCombatFields.filter((key) => Object.hasOwn(stored, key)).map((key) => [key, stored[key]]))
     : {};
@@ -390,7 +542,7 @@ export async function saveCharacter(value: unknown): Promise<Character> {
   return character;
 }
 
-export async function loadConfig(id: string): Promise<LoadedConfig> {
+async function findConfigFolder(id: string): Promise<string> {
   if (!isFolderId(id)) {
     throw new StorageError("Некорректный идентификатор конфигурации.");
   }
@@ -398,15 +550,50 @@ export async function loadConfig(id: string): Promise<LoadedConfig> {
   if (!(await findPath(configsDirectory))?.isDirectory() || !(await findPath(folder))?.isDirectory()) {
     throw new StorageError("Папка конфигурации не найдена.", 404);
   }
+  return folder;
+}
+
+async function readGitHubSource(folder: string): Promise<StoredGitHubSource | null> {
+  const path = join(folder, githubSourceFilename);
+  const info = await findPath(path);
+  if (!info) return null;
+  if (!info.isFile() || info.size > 16 * 1024) {
+    throw new StorageError("Не удалось прочитать источник конфигурации GitHub.");
+  }
+  const stored = parseJson(await readFile(path, "utf8"), githubSourceFilename);
+  if (!isRecord(stored) || typeof stored.url !== "string" || !stored.url.startsWith("https://github.com/")
+    || typeof stored.snapshot !== "string" || !/^\.github-[a-f0-9-]{36}$/.test(stored.snapshot)) {
+    throw new StorageError("Некорректный источник конфигурации GitHub.");
+  }
+  return { url: stored.url, snapshot: stored.snapshot };
+}
+
+async function readConfigFiles(folder: string): Promise<ConfigFiles> {
+  if (!(await findPath(folder))?.isDirectory()) {
+    throw new StorageError("Папка конфигурации не найдена.", 404);
+  }
   const names = (await readdir(folder)).filter((name) => getConfigFileName(name));
   const files = await Promise.all(names.map(async (name) => {
-    const { path, size } = await findDataFile(configsDirectory, id, name);
-    if (size > MAX_CONFIG_BYTES) {
+    const path = join(folder, name);
+    const info = await findPath(path);
+    if (!info?.isFile()) throw new StorageError(`Файл ${name} не найден.`, 404);
+    if (info.size > MAX_CONFIG_BYTES) {
       throw new StorageError(`Размер файла ${name} не должен превышать 5 МиБ.`, 413);
     }
     return { name, contents: await readFile(path, "utf8") };
   }));
-  return parseConfig(id, collectConfigFiles(files));
+  return collectConfigFiles(files);
+}
+
+export function loadConfig(id: string): Promise<LoadedConfig> {
+  return withConfigAccess(id.toLowerCase(), async () => {
+    const folder = await findConfigFolder(id);
+    const source = await readGitHubSource(folder);
+    const files = await readConfigFiles(source ? join(folder, source.snapshot) : folder);
+    const config = parseConfig(id, files);
+    if (source) config.summary.githubUrl = source.url;
+    return config;
+  });
 }
 
 export async function listConfigs(): Promise<ConfigSummary[]> {
@@ -500,4 +687,68 @@ export async function importConfig(id: string, uploads: readonly { name: string;
     throw error;
   }
   return summary;
+}
+
+async function writeGitHubSnapshot(folder: string, url: string, files: ConfigFiles): Promise<void> {
+  const snapshot = `.github-${randomUUID()}`;
+  const path = join(folder, snapshot);
+  await mkdir(path);
+  try {
+    for (const [name, contents] of Object.entries(files)) {
+      await writeFile(join(path, name), contents, { encoding: "utf8", flag: "wx" });
+    }
+    // Publish only complete snapshots. A failed download or write leaves the old source active.
+    await writeAtomically(join(folder, githubSourceFilename), jsonText({ url, snapshot }));
+  } catch (error) {
+    await rm(path, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+export async function downloadGitHubConfig(url: string): Promise<ConfigSummary> {
+  const { sourceUrl, suggestedId, uploads } = await fetchGitHubConfig(url);
+  const suffix = createHash("sha256").update(sourceUrl).digest("hex").slice(0, 12);
+  const prefix = isFolderId(suggestedId) ? suggestedId.slice(0, 51) : "github-config";
+  const id = `${prefix}-${suffix}`;
+  const files = collectConfigFiles(uploads);
+  const { summary } = parseConfig(id, files);
+  return withConfigAccess(id, async () => {
+    await mkdir(configsDirectory, { recursive: true });
+    if (!(await findPath(configsDirectory))?.isDirectory()) {
+      throw new StorageError("Для хранения данных приложения нужны обычные папки.", 409);
+    }
+    const destination = join(configsDirectory, id);
+    if (await findPath(destination)) {
+      throw new StorageError("Эта конфигурация уже скачана. Воспользуйтесь кнопкой обновления.", 409);
+    }
+    const staging = await mkdtemp(join(configsDirectory, ".import-"));
+    try {
+      await writeGitHubSnapshot(staging, sourceUrl, files);
+      await rename(staging, destination);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+    try {
+      await updateSettings({ selectedConfigId: id });
+    } catch (error) {
+      await rm(destination, { recursive: true, force: true });
+      throw error;
+    }
+    return { ...summary, githubUrl: sourceUrl };
+  });
+}
+
+export function updateGitHubConfig(id: string): Promise<ConfigSummary> {
+  return withConfigAccess(id.toLowerCase(), async () => {
+    const folder = await findConfigFolder(id);
+    const source = await readGitHubSource(folder);
+    if (!source) throw new StorageError("У этой конфигурации нет источника на GitHub.");
+
+    const { uploads } = await fetchGitHubConfig(source.url);
+    const files = collectConfigFiles(uploads);
+    const { summary } = parseConfig(id, files);
+    await writeGitHubSnapshot(folder, source.url, files);
+    await rm(join(folder, source.snapshot), { recursive: true, force: true }).catch((error: unknown) => console.error(error));
+    return { ...summary, githubUrl: source.url };
+  });
 }

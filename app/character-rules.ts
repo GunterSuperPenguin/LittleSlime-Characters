@@ -1,0 +1,138 @@
+import { applyBonusFlag, applyBonusNumber, evaluateBonusRules, type BonusRule } from "./bonuses";
+import { calculateCharacterScores, calculateMaxHealth, normalizeConfigIdentity, type CharacterScores, type ConfigIdentity, type ScoreKey } from "./config";
+import { DEFAULT_INVENTORY_CONFIG, inventoryCategoryId, type InventoryConfig } from "./inventory-config";
+import { applyItemBuffNumber, describeCombatBuffs, equippedItemBuffs } from "./item-buff-rules";
+import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Multiply, type RoundingMode } from "./math";
+import { ATTRIBUTES, SKILL_GROUPS, calculateRollModifier, type Character } from "./model";
+
+const scoreFields = [...ATTRIBUTES, ...SKILL_GROUPS.flatMap(({ skills }) => [...skills])];
+const scoreKeys = new Map<string, ScoreKey>([["power", "strength"], ["body_type", "constitution"]]);
+const scoreLabels = new Map(scoreFields.map(({ key, label }) => [key, label]));
+for (const { key } of scoreFields) {
+  scoreKeys.set(key, key);
+  scoreKeys.set(key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`), key);
+}
+
+function formulaVariables(scores: CharacterScores, level: number, healthMultiplier: number, roundingMode: RoundingMode) {
+  const perception = scores.perception;
+  return {
+    ...Object.fromEntries([...scoreKeys].map(([field, key]) => [field, scores[key].value])),
+    level,
+    health_multiplier: healthMultiplier,
+    perception_modifier: calculateRollModifier(perception.value, roundingMode, perception.rollBonus, perception.rollOverride),
+  };
+}
+
+export function calculateCharacterRules(
+  character: Character,
+  race: ConfigIdentity | undefined,
+  characterClass: ConfigIdentity | undefined,
+  bonuses: readonly BonusRule[],
+  roundingMode: RoundingMode,
+  inventoryConfig: InventoryConfig = DEFAULT_INVENTORY_CONFIG,
+) {
+  const scores = calculateCharacterScores(character, race, characterClass);
+  const itemBuffs = equippedItemBuffs(character.inventory, inventoryConfig);
+  for (const buff of itemBuffs) {
+    if ((buff.target !== "stat_value" && buff.target !== "stat_roll") || buff.stat === undefined || buff.value === undefined) continue;
+    const key = scoreKeys.get(buff.stat);
+    if (!key) continue;
+    const score = scores[key];
+    if (buff.target === "stat_value") {
+      const value = applyItemBuffNumber(score.value, [buff], buff.target);
+      if (value === score.value) continue;
+      score.sources.push({ kind: "item", name: buff.itemName, value: value - score.value, roll: 0 });
+      score.value = value;
+    } else if (buff.operation === "set") {
+      score.rollOverride = buff.value;
+      score.sources.push({ kind: "item", name: buff.itemName, value: 0, roll: 0, setRoll: buff.value });
+    } else if (buff.operation === "add" && buff.value !== 0 && Number.isFinite(score.rollBonus + buff.value)) {
+      score.rollBonus += buff.value;
+      score.sources.push({ kind: "item", name: buff.itemName, value: 0, roll: buff.value });
+    }
+  }
+  const healthMultiplier = characterClass?.healthMultiplier ?? 1;
+  const variables = formulaVariables(scores, character.level, healthMultiplier, roundingMode);
+  const classIds = characterClass?.aliases ?? [character.characterClass];
+  const scoreRules = evaluateBonusRules(bonuses, variables, classIds)
+    .filter(({ effects }) => effects.some(({ target }) => scoreKeys.has(target)));
+
+  // Score bonuses use the race/class baseline so rules cannot trigger each other recursively.
+  for (const rule of scoreRules) {
+    for (const target of new Set(rule.effects.map(({ target }) => target))) {
+      const key = scoreKeys.get(target);
+      if (!key) continue;
+      const score = scores[key];
+      const value = applyBonusNumber(score.value, [rule], target);
+      if (value === score.value) continue;
+      const source = scoreKeys.get(rule.stat);
+      score.sources.push({ kind: "bonus", name: source ? scoreLabels.get(source) ?? rule.stat : rule.stat, value: value - score.value, roll: 0 });
+      score.value = value;
+    }
+  }
+
+  const applied = evaluateBonusRules(bonuses, formulaVariables(scores, character.level, healthMultiplier, roundingMode), classIds);
+  const activeRules = new Map(scoreRules.map((rule) => [JSON.stringify([rule.stat, rule.key]), rule]));
+  for (const rule of applied) {
+    if (rule.effects.length && rule.effects.every(({ target }) => target === "passive_lie_detection")) continue;
+    if (!rule.effects.length || rule.effects.some(({ target }) => !scoreKeys.has(target))) {
+      activeRules.set(JSON.stringify([rule.stat, rule.key]), rule);
+    }
+  }
+  const movement = race?.movement;
+  const turnLength = movement?.baseStickLength != null
+    ? Multiply(movement.baseStickLength, movement.stickLengthMultiplier, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION)
+    : null;
+  const magicalTriad = [character.characterClass, ...classIds].some((name) =>
+    ["druid", "mage", "sorcerer", "друид", "маг", "чародей"].includes(normalizeConfigIdentity(name)),
+  );
+  const maxHealth = applyBonusNumber(
+    calculateMaxHealth(scores.constitution.value, character.level, healthMultiplier, roundingMode), applied, "max_health",
+  );
+  const mentalCd = applyBonusNumber(scores.intelligence.value * (magicalTriad ? 4 : 2), applied, "mental_cooldown");
+  const raceCarryCapacity = (Math.max(0, scores.strength.value) * 40 + (race?.carryWeightBonus ?? 0))
+    * (race?.carryWeightMultiplier ?? 1);
+  const carryCapacity = applyItemBuffNumber(raceCarryCapacity, itemBuffs, "carry_weight");
+  const insight = scores.insight;
+  const passiveInsight = 10 + calculateRollModifier(insight.value, roundingMode, insight.rollBonus, insight.rollOverride);
+  const slots = applyBonusNumber(characterClass?.spellSlots ?? 0, applied, "spell_slots");
+  let kd = scores.constitution.value + (race?.kdBonus ?? 0);
+  let helmetKd = 0;
+  for (const item of character.inventory) {
+    if (!item.equipped) continue;
+    const category = inventoryCategoryId(item.category);
+    if (category === "armor" || category === "shield") kd += item.armorClass;
+    if (category === "helmet") helmetKd += item.armorClass;
+  }
+
+  const declaredTargets = new Set([
+    ...bonuses.flatMap(({ effects }) => effects.map(({ target }) => target)),
+    ...itemBuffs.map(({ target }) => target),
+  ]);
+  const values: Record<string, number | boolean> = { passive_lie_detection: passiveInsight };
+  for (const [target, base] of [
+    ["physical_defense", null], ["passive_perception", null],
+    ["bullet_magic", characterClass?.magicBulletModifier ?? 0], ["thrown_damage_multiplier", 1],
+    ["mental_damage_multiplier", 1], ["poison_effect_multiplier", 1],
+  ] as const) {
+    if (!declaredTargets.has(target)) continue;
+    const value = applyItemBuffNumber(applyBonusNumber(base, applied, target), itemBuffs, target);
+    if (value !== null) values[target] = value;
+  }
+  const twoHanded = "can_wield_two_handed_weapons_one_handed";
+  if (declaredTargets.has(twoHanded)) values[twoHanded] = applyBonusFlag(false, applied, twoHanded);
+
+  return {
+    scores, values, activeRules: [...activeRules.values()],
+    turnLength: applyItemBuffNumber(applyBonusNumber(turnLength, applied, "move_sticks"), itemBuffs, "move_sticks"),
+    actions: applyItemBuffNumber(applyBonusNumber(movement?.actions ?? null, applied, "actions"), itemBuffs, "actions"),
+    counteraction: applyItemBuffNumber(applyBonusNumber(movement?.counteraction ?? null, applied, "counter_actions"), itemBuffs, "counter_actions"),
+    maxHealth: Math.max(0, Add(applyItemBuffNumber(maxHealth, itemBuffs, "max_health"), 0, roundingMode)),
+    carryCapacity: Math.max(0, Add(carryCapacity, 0, roundingMode)),
+    combatBuffs: describeCombatBuffs(itemBuffs),
+    kd: Add(kd, 0, roundingMode),
+    helmetKd: Add(helmetKd, 0, roundingMode),
+    mentalCd: Add(applyItemBuffNumber(mentalCd, itemBuffs, "mental_kd"), 0, roundingMode),
+    spellSlots: Math.max(0, Add(slots, 0, roundingMode)),
+  };
+}

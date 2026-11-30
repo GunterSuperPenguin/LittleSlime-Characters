@@ -1,8 +1,10 @@
 import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "./math";
+import { INVENTORY_CATALOG_FILES } from "./inventory-config";
 import type { AttributeKey, Character, SkillKey } from "./model";
 
 export const CONFIG_FILE_NAMES = [
-  "casts.json", "Casts", "Class.json", "Race.json", "Effects.json", "TypesDamage.json", "urls.json", "main.json", "traits.json",
+  "casts.json", "Casts", "Class.json", "Race.json", "Effects.json", "TypesDamage.json", "urls.json", "main.json", "traits.json", "bonus.json",
+  "item-categories.json", "armor-types.json", "alchemy-abilities.json", "levels.json", "buffs.json", ...INVENTORY_CATALOG_FILES,
 ] as const;
 
 export type ConfigFileName = (typeof CONFIG_FILE_NAMES)[number];
@@ -30,7 +32,8 @@ export type CharacterScore = {
   base: number;
   value: number;
   rollBonus: number;
-  sources: (ScoreModifier & { kind: "race" | "class"; name: string })[];
+  rollOverride?: number;
+  sources: (ScoreModifier & { kind: "race" | "class" | "bonus" | "item"; name: string; setRoll?: number })[];
 };
 export type CharacterScores = Record<ScoreKey, CharacterScore>;
 
@@ -44,12 +47,18 @@ export interface ConfigRaceMovement {
 export interface ConfigIdentity {
   id: string;
   name: string;
+  description?: string;
+  sourceUrl?: string;
   aliases: string[];
   abilities: ConfigAbility[];
   branches: ConfigBranch[];
   spellSlots: number;
+  magicBulletModifier: number;
   healthMultiplier: number;
   statModifiers: ScoreModifiers;
+  kdBonus?: number;
+  carryWeightBonus?: number;
+  carryWeightMultiplier?: number;
   movement?: ConfigRaceMovement;
 }
 
@@ -67,10 +76,6 @@ export function findConfigIdentity(identities: readonly ConfigIdentity[], value:
   if (!query) return undefined;
   return identities.find(({ name }) => normalizeConfigIdentity(name) === query)
     ?? identities.find(({ aliases }) => aliases.some((alias) => normalizeConfigIdentity(alias) === query));
-}
-
-export function getSpellSlots(classes: readonly ConfigIdentity[], value: string): number {
-  return findConfigIdentity(classes, value)?.spellSlots ?? 0;
 }
 
 export function calculateCharacterScores(
@@ -97,20 +102,21 @@ export function calculateCharacterScores(
 export function calculateMaxHealth(
   constitution: number,
   level: number,
-  classes: readonly ConfigIdentity[],
-  className: string,
+  healthMultiplier: number,
   roundingMode: RoundingMode = DEFAULT_ROUNDING_MODE,
 ): number {
   const levelBonus = Divide(level, 10, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
   const levelFactor = Add(1, levelBonus, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
   const baseHealth = Multiply(Multiply(Math.max(0, constitution), 10), levelFactor, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
-  const multiplier = findConfigIdentity(classes, className)?.healthMultiplier ?? 1;
-  const maximum = Multiply(baseHealth, multiplier, roundingMode);
+  const maximum = Multiply(baseHealth, healthMultiplier, roundingMode);
   return Number.isFinite(maximum) ? maximum : Add(baseHealth, 0, roundingMode);
 }
 
 export interface ConfigSummary {
   id: string;
+  name: string;
+  author: string;
+  githubUrl?: string;
   files: ConfigFileName[];
   castCount: number;
   classesCount: number;
@@ -118,6 +124,7 @@ export interface ConfigSummary {
   effectsCount: number;
   damageTypesCount: number;
   ruleLinksCount: number;
+  bonusCount: number;
 }
 
 export interface ConfigTrait {
@@ -126,4 +133,18 @@ export interface ConfigTrait {
   category: string;
   description: string;
   prerequisites: string;
+}
+
+export interface ConfigTraitChoice {
+  count: number;
+  categories: string[];
+}
+
+export interface ConfigLevel {
+  level: number;
+  statPoints: number;
+  classPoints: number;
+  abilityPoints: number;
+  traitChoices: ConfigTraitChoice[];
+  unlocksDevelopmentLevel: number | null;
 }

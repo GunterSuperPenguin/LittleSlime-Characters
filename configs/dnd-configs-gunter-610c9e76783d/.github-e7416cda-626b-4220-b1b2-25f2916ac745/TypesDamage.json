@@ -1,0 +1,510 @@
+[
+  {
+    "_id": {
+      "$oid": "e2fd8b7a0bbdb9ee9d0074b4"
+    },
+    "slug": "physical",
+    "name": "Физический",
+    "category": "physical",
+    "armor_multiplier": 1,
+    "mental_armor_flag": false,
+    "status_effect": null,
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Удар камнем или урон от падения.",
+    "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "3242344d43f3899b2706a8d0"
+    },
+    "slug": "slashing",
+    "name": "Рубящий",
+    "category": "physical",
+    "armor_multiplier": 1,
+    "mental_armor_flag": false,
+    "status_effect": {
+      "effect_id": {
+        "$oid": "f70cb6550b495bd008befb0e"
+      },
+      "trigger": {
+        "kind": "per_damage",
+        "damage": 60,
+        "levels": 1,
+        "damage_scope": "action_total",
+        "accumulation_check": {
+          "kind": "attribute_roll",
+          "attribute": "resistance",
+          "operator": "lt",
+          "threshold": 14
+        },
+        "escalation_check": {
+          "kind": "attribute_roll",
+          "attribute": "resistance",
+          "operator": "lt",
+          "threshold": 12,
+          "interval": "each_turn"
+        }
+      }
+    },
+    "damage_modifiers": [],
+    "armor_conversions": {
+      "medium": {
+        "damage_type_id": {
+          "$oid": "885e966f45ca2b7b886ed5c6"
+        },
+        "multiplier": 0.5
+      },
+      "heavy": {
+        "damage_type_id": {
+          "$oid": "885e966f45ca2b7b886ed5c6"
+        },
+        "multiplier": 0.25
+      }
+    },
+    "rich_description": "За каждые **60 рубящего урона за одно действие** накладывается 1 уровень кровотечения. Накопление требует броска стойкости **ниже 14**. За ход кровотечение может усилиться при броске стойкости **ниже 12**.",
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D0%B2%D0%B8%D0%B4%D1%8B-%D1%83%D1%80%D0%BE%D0%BD%D0%B0/%D1%84%D0%B8%D0%B7%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5/%D1%80%D1%83%D0%B1%D1%8F%D1%89%D0%B8%D0%B9%D0%BA%D1%80%D0%BE%D0%B2%D0%BE%D1%82%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D0%B5",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "5c337c69966169eb3a157801"
+    },
+    "slug": "piercing",
+    "name": "Колющий",
+    "category": "physical",
+    "armor_multiplier": 1,
+    "mental_armor_flag": true,
+    "status_effect": null,
+    "damage_modifiers": [
+      {
+        "condition": "target_defense_broken",
+        "multiplier": 1.25
+      }
+    ],
+    "armor_conversions": {},
+    "rich_description": "Наносит на **25% больше урона** противнику с разбитой защитой.",
+    "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "885e966f45ca2b7b886ed5c6"
+    },
+    "slug": "bludgeoning",
+    "name": "Дробящий",
+    "category": "physical",
+    "armor_multiplier": 1,
+    "mental_armor_flag": false,
+    "status_effect": {
+      "effect_id": {
+        "$oid": "0209795e0b1050e4b86ae08c"
+      },
+      "trigger": {
+        "kind": "max_health_percent",
+        "operator": "gte",
+        "percent": 20,
+        "damage_scope": "single_hit",
+        "hit_location": "head",
+        "levels_formula": "max(1, weapon_severity)",
+        "accumulation_check": {
+          "kind": "attribute_roll",
+          "attribute": "resistance",
+          "operator": "lt",
+          "threshold": 15
+        }
+      }
+    },
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Один удар по голове, наносящий **не менее 20% максимального ХП** дробящим уроном, оглушает. Уровень равен тяжести оружия или **1**, если тяжести нет. Накопление требует броска стойкости **ниже 15**.",
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D0%B2%D0%B8%D0%B4%D1%8B-%D1%83%D1%80%D0%BE%D0%BD%D0%B0/%D1%84%D0%B8%D0%B7%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5/%D0%B4%D1%80%D0%BE%D0%B1%D1%8F%D1%89%D0%B8%D0%B9%D0%BE%D0%B3%D0%BB%D1%83%D1%88%D0%B5%D0%BD%D0%B8%D0%B5",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "015c788c18e7ca398a6cabc5"
+    },
+    "slug": "cold",
+    "name": "Холодный",
+    "category": "magical",
+    "armor_multiplier": 0.5,
+    "mental_armor_flag": false,
+    "status_effect": {
+      "effect_id": {
+        "$oid": "073465e1d6e8ca662dca55ac"
+      },
+      "trigger": {
+        "kind": "damage_thresholds",
+        "thresholds": [
+          {
+            "damage": 50,
+            "level": 1
+          },
+          {
+            "damage": 125,
+            "level": 2
+          },
+          {
+            "damage": 250,
+            "level": 3
+          },
+          {
+            "damage": 400,
+            "level": 4
+          },
+          {
+            "damage": 600,
+            "level": 5
+          },
+          {
+            "damage": 800,
+            "level": 6
+          }
+        ],
+        "accumulation_check": {
+          "kind": "attribute_roll",
+          "attribute": "tempering",
+          "operator": "lt",
+          "threshold_formula": "16 + effect_level"
+        }
+      }
+    },
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Игнорирует половину КД. Пороги обморожения от урона — **50 / 125 / 250 / 400 / 600 / 800**. Для накопления нужен бросок закалки ниже **16 + уровень обморожения**.",
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D0%B2%D0%B8%D0%B4%D1%8B-%D1%83%D1%80%D0%BE%D0%BD%D0%B0/%D0%BD%D0%B5%D1%84%D0%B8%D0%B7%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5/%D1%85%D0%BE%D0%BB%D0%BE%D0%B4%D0%BD%D1%8B%D0%B9%D0%BE%D0%B1%D0%BC%D0%BE%D1%80%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "3a94e817fb7c492715d417d7"
+    },
+    "slug": "fire",
+    "name": "Огненный",
+    "category": "magical",
+    "armor_multiplier": 1,
+    "mental_armor_flag": false,
+    "status_effect": {
+      "effect_id": {
+        "$oid": "61d276d5054cf62ad8f90955"
+      },
+      "trigger": {
+        "kind": "damage_thresholds",
+        "thresholds": [
+          {
+            "damage": 30,
+            "level": 1
+          },
+          {
+            "damage": 75,
+            "level": 2
+          },
+          {
+            "damage": 250,
+            "level": 3
+          },
+          {
+            "damage": 450,
+            "level": 4
+          }
+        ],
+        "stacks": false
+      }
+    },
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Горение не накапливается. Пороги горения от огненного урона — **30 / 75 / 250 / 450**.",
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D0%B2%D0%B8%D0%B4%D1%8B-%D1%83%D1%80%D0%BE%D0%BD%D0%B0/%D0%BD%D0%B5%D1%84%D0%B8%D0%B7%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5/%D0%BE%D0%B3%D0%BD%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9%D0%B3%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "d24b02aa4040d7b628192734"
+    },
+    "slug": "lightning",
+    "name": "Электрический",
+    "category": "magical",
+    "armor_multiplier": 0.5,
+    "mental_armor_flag": false,
+    "status_effect": {
+      "effect_id": {
+        "$oid": "09ee792082aa4b91ef5ae50d"
+      },
+      "trigger": {
+        "kind": "damage_thresholds",
+        "thresholds": [
+          {
+            "damage": 50,
+            "level": 1
+          },
+          {
+            "damage": 100,
+            "level": 2
+          },
+          {
+            "damage": 250,
+            "level": 3
+          },
+          {
+            "damage": 450,
+            "level": 4
+          },
+          {
+            "damage": 600,
+            "level": 5
+          }
+        ],
+        "stacks": false,
+        "application_check": {
+          "kind": "attribute_roll",
+          "attribute": "tempering",
+          "operator": "lt",
+          "threshold_formula": "17 + effect_level",
+          "roll_modifiers": [
+            {
+              "condition": "target_is_metal",
+              "value": -5
+            },
+            {
+              "condition": "target_is_wet",
+              "value": -3
+            }
+          ]
+        },
+        "effect_modifiers": [
+          {
+            "condition": "target_is_metal",
+            "multiplier": 2
+          }
+        ]
+      }
+    },
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Игнорирует половину КД. Пороги шока — **50 / 100 / 250 / 450 / 600**. Шок не накапливается и срабатывает при броске закалки ниже **17 + уровень шока**. Металл даёт штраф **−5** к проверке и удваивает эффект. Влага даёт штраф **−3** к проверке.",
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D0%B2%D0%B8%D0%B4%D1%8B-%D1%83%D1%80%D0%BE%D0%BD%D0%B0/%D0%BD%D0%B5%D1%84%D0%B8%D0%B7%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5/%D1%8D%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9%D1%88%D0%BE%D0%BA",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "d7bc3099a0b2d553558e595b"
+    },
+    "slug": "acid",
+    "name": "Кислотный",
+    "category": "magical",
+    "armor_multiplier": 1,
+    "mental_armor_flag": false,
+    "status_effect": {
+      "effect_id": {
+        "$oid": "aace970a4e6a10a9871ba1ee"
+      },
+      "trigger": {
+        "kind": "damage_thresholds",
+        "thresholds": [
+          {
+            "damage": 90,
+            "level": 1
+          },
+          {
+            "damage": 250,
+            "level": 2
+          },
+          {
+            "damage": 500,
+            "level": 3
+          }
+        ],
+        "stacks": false
+      }
+    },
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "КД учитывается. Пороги растворения — **90 / 250 / 500** кислотного урона. Растворение не накапливается.",
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D0%B2%D0%B8%D0%B4%D1%8B-%D1%83%D1%80%D0%BE%D0%BD%D0%B0/%D0%BD%D0%B5%D1%84%D0%B8%D0%B7%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5/%D0%BA%D0%B8%D1%81%D0%BB%D0%BE%D1%82%D0%BD%D1%8B%D0%B9%D1%80%D0%B0%D1%81%D1%82%D0%B2%D0%BE%D1%80%D0%B5%D0%BD%D0%B8%D0%B5",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "92aacbed7f26098b06079f0b"
+    },
+    "slug": "divine",
+    "name": "Божественный",
+    "category": "magical",
+    "armor_multiplier": 0.5,
+    "mental_armor_flag": false,
+    "status_effect": null,
+    "damage_modifiers": [
+      {
+        "condition": "target_is_undead",
+        "multiplier": 1.2
+      }
+    ],
+    "armor_conversions": {},
+    "rich_description": "Игнорирует **50% брони**. Наносит **×1,2 урона** по нежити.",
+    "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "99eafcce07a2f82fd008861b"
+    },
+    "slug": "ethereal",
+    "name": "Эфирный",
+    "category": "magical",
+    "armor_multiplier": 0,
+    "mental_armor_flag": false,
+    "status_effect": null,
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Игнорирует **броню**.",
+    "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "7dec6351e2a56f060e8893cc"
+    },
+    "slug": "necrotic",
+    "name": "Некротический",
+    "category": "magical",
+    "armor_multiplier": 0,
+    "mental_armor_flag": false,
+    "status_effect": null,
+    "damage_modifiers": [
+      {
+        "condition": "target_race",
+        "race_ids": [
+          {
+            "$oid": "960941e26991dafc2c5f0168"
+          },
+          {
+            "$oid": "057457e51317ac0d05368bc6"
+          },
+          {
+            "$oid": "b425a10a9f9d199946139553"
+          },
+          {
+            "$oid": "0be55ab93186c077cc140a93"
+          }
+        ],
+        "multiplier": 1.2
+      }
+    ],
+    "armor_conversions": {},
+    "rich_description": "Игнорирует **броню**. Наносит **×1,2 урона** по эльфам, оркам, полуэльфам и полуоркам.",
+    "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "7c4332a5cd7aa81ccf95505c"
+    },
+    "slug": "sonic",
+    "name": "Звуковой",
+    "category": "none",
+    "armor_multiplier": 0,
+    "mental_armor_flag": false,
+    "status_effect": {
+      "effect_id": {
+        "$oid": "0209795e0b1050e4b86ae08c"
+      },
+      "trigger": {
+        "kind": "attribute_roll",
+        "attribute": "body_type",
+        "operator": "lt",
+        "threshold": 15,
+        "levels": 1
+      }
+    },
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Игнорирует **броню**. Накладывает **оглушение** при броске на телосложение **ниже 15**.",
+    "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "2ec509fdf57bdf77770d69db"
+    },
+    "slug": "mental",
+    "name": "Ментальный",
+    "category": "magical",
+    "armor_multiplier": 0,
+    "mental_armor_flag": true,
+    "status_effect": null,
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Игнорирует **броню**.",
+    "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0",
+    "additional_status_effect_ids": [
+      {
+        "$oid": "1888520559397575059f9511"
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "a5a2fffa1ac89ae047909edc"
+    },
+    "slug": "no-debuffs",
+    "name": "Без Дебаффов",
+    "category": "none",
+    "armor_multiplier": 0,
+    "mental_armor_flag": false,
+    "status_effect": null,
+    "damage_modifiers": [],
+    "armor_conversions": {},
+    "rich_description": "Наносит урон без наложения отрицательных эффектов.",
+    "additional_status_effect_ids": []
+  }
+]

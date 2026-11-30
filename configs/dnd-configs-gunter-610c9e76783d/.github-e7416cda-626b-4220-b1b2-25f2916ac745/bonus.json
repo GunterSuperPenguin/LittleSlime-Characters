@@ -1,0 +1,554 @@
+[
+  {
+    "_id": {
+      "$oid": "f071eebe2e3e847509506823"
+    },
+    "stat": "power",
+    "name": "Strength",
+    "rich_description": "Сила повышает урон от бросков предметов, улучшает обращение с оружием и увеличивает дальность хода.",
+    "rules": [
+      {
+        "key": "thrown_damage",
+        "rich_description": "При **20** и **30** очках силы брошенные предметы наносят **двойной урон**.",
+        "tags": [
+          {
+            "stat": "power",
+            "operator": "gte",
+            "value": 20
+          }
+        ],
+        "effects": [
+          {
+            "target": "thrown_damage_multiplier",
+            "operation": "multiply",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "key": "one_handed_use_of_two_handed_weapons",
+        "rich_description": "При **30** очках силы вы можете использовать двуручное оружие одной рукой без штрафов.",
+        "tags": [
+          {
+            "stat": "power",
+            "operator": "gte",
+            "value": 30
+          }
+        ],
+        "effects": [
+          {
+            "target": "can_wield_two_handed_weapons_one_handed",
+            "operation": "set",
+            "value": true
+          }
+        ]
+      },
+      {
+        "key": "strength_movement",
+        "rich_description": "При **30** очках силы дальность хода увеличивается на **0,5 палки (2 метра)**.",
+        "tags": [
+          {
+            "stat": "power",
+            "operator": "gte",
+            "value": 30
+          }
+        ],
+        "effects": [
+          {
+            "target": "move_sticks",
+            "operation": "add",
+            "value": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "e89dc3ca37b2d3162ec01fb3"
+    },
+    "stat": "athletics",
+    "name": "Athletics",
+    "rich_description": "Атлетика повышает харизму за каждые пять очков сверх 10.",
+    "rules": [
+      {
+        "key": "charisma_per_five_points",
+        "rich_description": "За каждые полные **5 очков атлетики** сверх **10** вы получаете **+1 к харизме**.",
+        "tags": [
+          {
+            "stat": "athletics",
+            "operator": "gte",
+            "value": 15
+          }
+        ],
+        "effects": [
+          {
+            "target": "charisma",
+            "operation": "add",
+            "formula": "floor((athletics - 10) / 5)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "331b484ae6e2267bf4aa298d"
+    },
+    "stat": "dexterity",
+    "name": "Dexterity",
+    "rich_description": "Ловкость увеличивает количество действий и контрдействий, а также дальность хода.",
+    "rules": [
+      {
+        "key": "extra_actions_20",
+        "rich_description": "При **20** очках ловкости и выше вы получаете **+1 действие** и **+1 контрдействие**.",
+        "tags": [
+          {
+            "stat": "dexterity",
+            "operator": "gte",
+            "value": 20
+          }
+        ],
+        "effects": [
+          {
+            "target": "actions",
+            "operation": "add",
+            "value": 1
+          },
+          {
+            "target": "counter_actions",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "key": "extra_actions_30",
+        "rich_description": "При **30** очках ловкости и выше вы получаете **+1 действие** и **+1 контрдействие**.",
+        "tags": [
+          {
+            "stat": "dexterity",
+            "operator": "gte",
+            "value": 30
+          }
+        ],
+        "effects": [
+          {
+            "target": "actions",
+            "operation": "add",
+            "value": 1
+          },
+          {
+            "target": "counter_actions",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "key": "movement_per_five_points",
+        "rich_description": "За каждые полные **5 очков ловкости** сверх **10** дальность хода увеличивается на **0,5 палки (2 метра)**.",
+        "tags": [
+          {
+            "stat": "dexterity",
+            "operator": "gte",
+            "value": 15
+          }
+        ],
+        "effects": [
+          {
+            "target": "move_sticks",
+            "operation": "add",
+            "formula": "0.5 * floor((dexterity - 10) / 5)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "ba55f73af12c37e863f5be09"
+    },
+    "stat": "body_type",
+    "name": "Constitution",
+    "rich_description": "Телосложение определяет максимальное количество ХП и физическую защиту.",
+    "rules": [
+      {
+        "key": "maximum_health",
+        "rich_description": "Максимальные ХП = телосложение × 10 × множитель ХП класса × (10% × уровень персонажа).",
+        "tags": [],
+        "effects": [
+          {
+            "target": "max_health",
+            "operation": "set",
+            "formula": "body_type * 10 * health_multiplier * (0.1 * level)"
+          }
+        ]
+      },
+      {
+        "key": "physical_defense",
+        "rich_description": "Физическая защита равна **значению телосложения**.",
+        "tags": [],
+        "effects": [
+          {
+            "target": "physical_defense",
+            "operation": "set",
+            "formula": "body_type"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "9189632a16f12c03e3bf2fc0"
+    },
+    "stat": "immunity",
+    "name": "Immunity",
+    "rich_description": "Иммунитет определяет, какую пищу вы можете употреблять и как на вас действуют болезни и яды.",
+    "rules": [
+      {
+        "key": "immunity_0_5",
+        "rich_description": "Питайтесь обработанной или свежеприготовленной пищей, варёной или приготовленной на пару. Действие ядов **удваивается**, а даже обычная простуда может оказаться смертельной.",
+        "tags": [
+          {
+            "stat": "immunity",
+            "operator": "gte",
+            "value": 0
+          },
+          {
+            "stat": "immunity",
+            "operator": "lte",
+            "value": 5
+          }
+        ],
+        "effects": [
+          {
+            "target": "poison_effect_multiplier",
+            "operation": "multiply",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "key": "immunity_6_9",
+        "rich_description": "Питайтесь свежими блюдами. Риск заболеть высок, а болезни часто приводят к осложнениям.",
+        "tags": [
+          {
+            "stat": "immunity",
+            "operator": "gte",
+            "value": 6
+          },
+          {
+            "stat": "immunity",
+            "operator": "lte",
+            "value": 9
+          }
+        ],
+        "effects": []
+      },
+      {
+        "key": "immunity_10_15",
+        "rich_description": "Реакция на пищу, болезни и яды находится в пределах нормы для здорового существа.",
+        "tags": [
+          {
+            "stat": "immunity",
+            "operator": "gte",
+            "value": 10
+          },
+          {
+            "stat": "immunity",
+            "operator": "lte",
+            "value": 15
+          }
+        ],
+        "effects": []
+      },
+      {
+        "key": "immunity_16_19",
+        "rich_description": "Можно есть сырые ингредиенты. Риск заболеть ниже, а болезни обычно протекают легче.",
+        "tags": [
+          {
+            "stat": "immunity",
+            "operator": "gte",
+            "value": 16
+          },
+          {
+            "stat": "immunity",
+            "operator": "lte",
+            "value": 19
+          }
+        ],
+        "effects": []
+      },
+      {
+        "key": "immunity_20_25",
+        "rich_description": "Можно питаться необработанными зёрнами, древесной корой и другими природными растительными продуктами.",
+        "tags": [
+          {
+            "stat": "immunity",
+            "operator": "gte",
+            "value": 20
+          },
+          {
+            "stat": "immunity",
+            "operator": "lte",
+            "value": 25
+          }
+        ],
+        "effects": []
+      },
+      {
+        "key": "immunity_26_30",
+        "rich_description": "Можно есть испорченную пищу. Заразиться можно только особо заразными болезнями, а действие ядов **ослабляется вдвое (×0,5)**.",
+        "tags": [
+          {
+            "stat": "immunity",
+            "operator": "gte",
+            "value": 26
+          },
+          {
+            "stat": "immunity",
+            "operator": "lte",
+            "value": 30
+          }
+        ],
+        "effects": [
+          {
+            "target": "poison_effect_multiplier",
+            "operation": "multiply",
+            "value": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "5d2f2792286dc04a134d39a4"
+    },
+    "stat": "intelligence",
+    "name": "Intelligence",
+    "rich_description": "Интеллект даёт дополнительные слоты заклинаний и определяет ментальную перезарядку.",
+    "rules": [
+      {
+        "key": "extra_spell_slot_20",
+        "rich_description": "При **20** очках интеллекта и выше вы получаете **+1 слот заклинаний**.",
+        "tags": [
+          {
+            "stat": "intelligence",
+            "operator": "gte",
+            "value": 20
+          }
+        ],
+        "effects": [
+          {
+            "target": "spell_slots",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "key": "extra_spell_slot_30",
+        "rich_description": "При **30** очках интеллекта и выше вы получаете **+1 слот заклинаний**.",
+        "tags": [
+          {
+            "stat": "intelligence",
+            "operator": "gte",
+            "value": 30
+          }
+        ],
+        "effects": [
+          {
+            "target": "spell_slots",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "key": "standard_mental_cooldown",
+        "rich_description": "Для классов вне магической триады ментальная перезарядка равна **интеллекту × 2**.",
+        "tags": [
+          {
+            "stat": "class_id",
+            "operator": "not_in",
+            "value": [
+              {
+                "$oid": "d13fcd8535a15f822ec09bd3"
+              },
+              {
+                "$oid": "3b1759fdf5d5c8156b48fe52"
+              },
+              {
+                "$oid": "32f7282bea9e4a24e93602bf"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "target": "mental_cooldown",
+            "operation": "set",
+            "formula": "intelligence * 2"
+          }
+        ]
+      },
+      {
+        "key": "triad_mental_cooldown",
+        "rich_description": "Для классов магической триады ментальная перезарядка равна **интеллекту × 4**.",
+        "tags": [
+          {
+            "stat": "class_id",
+            "operator": "in",
+            "value": [
+              {
+                "$oid": "d13fcd8535a15f822ec09bd3"
+              },
+              {
+                "$oid": "3b1759fdf5d5c8156b48fe52"
+              },
+              {
+                "$oid": "32f7282bea9e4a24e93602bf"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "target": "mental_cooldown",
+            "operation": "set",
+            "formula": "intelligence * 4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "8bad5445124406d2db8890c2"
+    },
+    "stat": "wisdom",
+    "name": "Wisdom",
+    "rich_description": "Мудрость даёт дополнительные магические пули.",
+    "rules": [
+      {
+        "key": "extra_magic_bullet_20",
+        "rich_description": "При **20** очках мудрости и выше вы получаете **+1 магическую пулю**.",
+        "tags": [
+          {
+            "stat": "wisdom",
+            "operator": "gte",
+            "value": 20
+          }
+        ],
+        "effects": [
+          {
+            "target": "bullet_magic",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "key": "extra_magic_bullet_30",
+        "rich_description": "При **30** очках мудрости и выше вы получаете **+1 магическую пулю**.",
+        "tags": [
+          {
+            "stat": "wisdom",
+            "operator": "gte",
+            "value": 30
+          }
+        ],
+        "effects": [
+          {
+            "target": "bullet_magic",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "e1aed0596e6c172d069a9203"
+    },
+    "stat": "perception",
+    "name": "Perception",
+    "rich_description": "Восприятие определяет пассивные показатели для обнаружения деталей и распознавания лжи.",
+    "rules": [
+      {
+        "key": "notice_details",
+        "rich_description": "Пассивное восприятие равно **10 + модификатор восприятия** и позволяет замечать детали без броска.",
+        "tags": [],
+        "effects": [
+          {
+            "target": "passive_perception",
+            "operation": "set",
+            "formula": "10 + perception_modifier"
+          }
+        ]
+      },
+      {
+        "key": "detect_lies",
+        "rich_description": "Пассивное распознавание лжи равно **10 + модификатор восприятия** и позволяет распознавать ложь без броска.",
+        "tags": [],
+        "effects": [
+          {
+            "target": "passive_lie_detection",
+            "operation": "set",
+            "formula": "10 + perception_modifier"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "_id": {
+      "$oid": "a5dc2aaac13b8c6c9d4c9f96"
+    },
+    "stat": "charisma",
+    "name": "Charisma",
+    "rich_description": "Харизма увеличивает наносимый ментальный урон.",
+    "rules": [
+      {
+        "key": "mental_damage_bonus_20",
+        "rich_description": "При **20** очках харизмы и выше вы наносите на **100% больше ментального урона**.",
+        "tags": [
+          {
+            "stat": "charisma",
+            "operator": "gte",
+            "value": 20
+          }
+        ],
+        "effects": [
+          {
+            "target": "mental_damage_multiplier",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "key": "mental_damage_bonus_30",
+        "rich_description": "При **30** очках харизмы и выше вы наносите на **100% больше ментального урона**.",
+        "tags": [
+          {
+            "stat": "charisma",
+            "operator": "gte",
+            "value": 30
+          }
+        ],
+        "effects": [
+          {
+            "target": "mental_damage_multiplier",
+            "operation": "add",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  }
+]

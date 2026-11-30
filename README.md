@@ -21,15 +21,6 @@ To copy an existing build to another PC, copy `build/`, `server.mjs`, `package.j
 ```text
 configs/
   default/casts.json
-  gunter/
-    casts.json
-    Class.json
-    Race.json
-    Effects.json
-    TypesDamage.json
-    urls.json
-    main.json
-    traits.json
   <config-id>/
 characters/
   mira-vale/main.json
@@ -38,17 +29,41 @@ settings.json
 version.txt
 ```
 
-Use **New character** to create a character folder. Use **Save character** to persist edits from any tab, including custom abilities and journal notes. Existing character files without abilities or notes open with empty lists.
+Use **New character** to open the five-step wizard. Choose an installed system, fill in the character's identity and background, choose a class, allocate attributes and skills and choose traits, then set starting gear and currency. The character keeps its selected system. Use **Save character** to persist later sheet edits, including custom abilities and journal notes. Existing character files without abilities or notes open with empty lists.
+
+Click the character portrait to choose a PNG, JPG, JPEG, SVG, GIF, or WebP avatar. The portrait updates immediately. Use **Save character** to keep the avatar.
+
+The wizard reads available levels, accumulated attribute points, and trait slots from the selected system's `levels.json`. Level 1 in the Gunter configuration starts with 66 attribute points. The creation ranges for base scores are 4–16 for attributes and 3–20 for skills. Each skill group gets its attribute's base score × the number of skills in the group × 0.6, rounded using the selected rounding rule. The group budget covers at least the minimum score for each skill. Starting items can be at most Poor quality.
 
 ## Configuration
 
-The bundled `gunter` folder contains the data files from [dnd-configs-gunter](https://github.com/GunterSuperPenguin/dnd-configs-gunter). It is selected automatically when there is no saved choice. Settings shows the loaded filenames and entry counts. To use another configuration, add its files to `configs/<config-id>/` and refresh the list, or select its catalog files together with **Import and load**. Older configurations containing only `casts.json` still load. The selection is saved in `settings.json`.
+In Settings, paste a link to a public GitHub repository, folder, or configuration file and use the GitHub download button. For example, paste the [dnd-configs-gunter repository link](https://github.com/GunterSuperPenguin/dnd-configs-gunter). A file link downloads the supported configuration files from its containing folder. To refresh the local copy, select the configuration and use its GitHub update button. Repository links follow the default branch, and links to commits stay pinned to that revision.
+
+Settings displays the name and author from `main.json` along with the loaded filenames and entry counts. Add local files to `configs/<config-id>/` and refresh the list, or import the catalog files together through Settings. Older configurations containing only `casts.json` still load. The active selection is saved in `settings.json`.
 
 ## Characteristics and health
 
-The stats panel beside the character sidebar mirrors your character's attributes, skills, and roll modifiers across all tabs. The sidebar shows character details and health. Edit scores and Current HP in **Characteristics**. Maximum HP is read-only and equals Constitution × 10 × the selected class's `health_multiplier` × (1 + level / 10). Classes without a configured multiplier use 1. Current HP is saved separately and can exceed the calculated maximum. Inventory carry capacity equals Strength × 40.
+The stats panel beside the character sidebar mirrors your character's attributes, skills, and roll modifiers across all tabs. The sidebar shows character details and health. Edit scores and Current HP in **Characteristics**. Maximum HP is read-only and uses the active configuration's applicable `max_health` rule from `bonus.json`. The fallback formula is Constitution × 10 × the selected class's `health_multiplier` × (1 + level / 10). Classes without a configured multiplier use 1. Current HP is saved separately and can exceed the calculated maximum.
+
+Body KD equals the effective Constitution score plus the race's `kd_bonus` and the KD of equipped armor and shields. Head KD is the KD of equipped helmets. Each equipped inventory row contributes once, regardless of its quantity.
+
+Passive Insight equals 10 plus the current Insight roll modifier and measures a character's ability to detect lies without rolling.
+
+The active configuration's optional `bonus.json` applies matching score, movement, combat, and spell-slot rules. The character sheet also shows supplemental values and matching rule descriptions.
 
 Choose **Use configuration default** in **Settings** to use the active configuration’s rounding rule from `main.json`, or select a local override. Choose **Rounding rule** to round calculated results to the nearest value (0), down toward negative infinity (1), or up toward positive infinity (2). Standard rounding sends halfway values away from zero. Max Health and roll modifiers use whole numbers, carried weight uses up to three decimal places, and progress percentages use two.
+
+## Inventory
+
+The **Wallet** in **Characteristics** holds up to 1,000 coins across platinum, gold, silver, and copper. Every 10 coins add 1 unit to the character's carried weight.
+
+Use **Add item** to create a custom item or start with a template from the active configuration. Templates fill in the category and item details, which are editable. Changing the category changes the available fields. Write descriptions in Markdown and use **Preview** to check the formatting. Click an item name to read its description.
+
+Weapon heaviness requires Strength equal to 20 × heaviness. Each missing Strength point adds a −2 combat roll penalty. After other damage modifiers, add 5 × quality rank × heaviness to the attack. For bladed weapons, this bonus counts as slashing damage. On a critical hit, add the heaviness bonus once after doubling the modified base damage.
+
+Use **Add buff** in the item editor to assign a modifier from the active configuration's `buffs.json`. Templates include their configured modifiers. Equip the item to apply its bonuses. If a template asks you to choose an attribute or skill, select it in the editor. Situational modifiers show their conditions in the item details.
+
+Use `item-categories.json` to set categories and their display order. An optional `fields` array on a category controls the order and visibility of its fields. For example, `["name", "quantity", "weight", "equipped", "armorClass", "description"]` shows the main armor controls. Field keys are defined in `app/inventory-config.ts`. The item catalogs in the active configuration supply templates, and `armor-types.json` supplies armor type choices. Carry capacity starts at (Strength × 40 + racial `carry_weight_bonus`) × racial `carry_weight_multiplier`. Equipment buffs apply after that calculation.
 
 ## Abilities and journal
 
@@ -60,7 +75,7 @@ In **Journal**, create and switch between multiple Markdown notes. Use the toolb
 
 ## Magic
 
-Use **Add spells** to browse the active configuration, select multiple spells, and add them to the character's learned list. Activate or deactivate learned spells individually. The selected class's base `spell_slots` value determines how many spells can be active. Classes without a configured value have zero active slots. Lowering the limit keeps excess spells learned and deactivates them when the character is saved.
+Use **Add spells** to browse the active configuration, select multiple spells, and add them to the character's learned list. Activate or deactivate learned spells individually. The selected class's `spell_slots` value and applicable bonus rules determine how many spells can be active. Classes without a configured value start with zero active slots. Lowering the limit keeps excess spells learned and deactivates them when the character is saved.
 
 Use **Save character** to persist learned and active spells. A learned spell keeps its description and other details when you switch configurations.
 

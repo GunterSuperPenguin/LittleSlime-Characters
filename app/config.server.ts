@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
+import { parseBonusRules, type BonusRule } from "./bonuses";
+import type { InventoryConfig } from "./inventory-config";
+import { parseInventoryConfig } from "./inventory-config.server";
 import {
   CONFIG_FILE_NAMES, getConfigFileName, normalizeConfigIdentity,
-  type ConfigAbility, type ConfigBranch, type ConfigFileName, type ConfigIdentity, type ConfigRaceMovement, type ConfigSummary,
+  type ConfigAbility, type ConfigBranch, type ConfigFileName, type ConfigIdentity, type ConfigLevel, type ConfigRaceMovement, type ConfigSummary,
   type ReferenceBook, type ConfigTrait, type ScoreKey, type ScoreModifiers,
 } from "./config";
 import type { RoundingMode } from "./math";
@@ -24,6 +27,9 @@ export interface LoadedConfig {
   ruleLinks: ConfigRecord[];
   referenceBooks: ReferenceBook[];
   traits: ConfigTrait[];
+  levels: ConfigLevel[];
+  bonuses: BonusRule[];
+  inventory: InventoryConfig;
   roundingMode?: RoundingMode;
 }
 
@@ -144,17 +150,17 @@ function legacyRecords(value: unknown): ConfigRecord[] {
   return isRecord(value) ? [value] : records(value);
 }
 
-function raceMovement(record: ConfigRecord, legacy: readonly ConfigRecord[]): ConfigRaceMovement {
-  function field(name: string, legacyName = name): unknown {
-    const legacyRecord = legacy.find((entry) => entry[name] != null || entry[legacyName] != null);
-    return record[name] ?? legacyRecord?.[name] ?? legacyRecord?.[legacyName];
-  }
+function raceField(record: ConfigRecord, legacy: readonly ConfigRecord[], name: string, legacyName = name): unknown {
+  const legacyRecord = legacy.find((entry) => entry[name] != null || entry[legacyName] != null);
+  return record[name] ?? legacyRecord?.[name] ?? legacyRecord?.[legacyName];
+}
 
+function raceMovement(record: ConfigRecord, legacy: readonly ConfigRecord[]): ConfigRaceMovement {
   return {
-    baseStickLength: nonnegativeNumber(field("base_stick_length", "основная_длина_палки")),
-    stickLengthMultiplier: nonnegativeNumber(field("stick_length_multiplier", "Множитель_палки")) ?? 1,
-    actions: nonnegativeCount(field("actions")),
-    counteraction: nonnegativeCount(field("counteraction")),
+    baseStickLength: nonnegativeNumber(raceField(record, legacy, "base_stick_length", "основная_длина_палки")),
+    stickLengthMultiplier: nonnegativeNumber(raceField(record, legacy, "stick_length_multiplier", "Множитель_палки")) ?? 1,
+    actions: nonnegativeCount(raceField(record, legacy, "actions")),
+    counteraction: nonnegativeCount(raceField(record, legacy, "counteraction")),
   };
 }
 
@@ -304,6 +310,9 @@ function identities(entries: ConfigRecord[], kind: "race" | "class"): ConfigIden
     const oid = isRecord(entry._id) ? text(entry._id.$oid) : text(entry._id);
     const id = text(entry.slug) || oid || name;
     const legacy = legacyRecords(entry.legacy);
+    const description = text(entry.rich_description ?? entry.description
+      ?? legacy.find((record) => typeof record["Описание"] === "string")?.["Описание"]);
+    const source = text(entry.source_url).trim();
     const legacyHealthMultiplier = legacy.find((record) => record["МножительХП"] !== undefined)?.["МножительХП"];
     const legacyModifiers = legacy.find((record) => record.stat_modifiers !== undefined || record["Статы_Стандарт"] !== undefined);
     const modifiers = entry.stat_modifiers ?? legacyModifiers?.stat_modifiers
@@ -320,17 +329,62 @@ function identities(entries: ConfigRecord[], kind: "race" | "class"): ConfigIden
     return {
       id,
       name,
+      ...(description ? { description: description.replaceAll("\\r\\n", "\n") } : {}),
+      ...(/^https:\/\//i.test(source) ? { sourceUrl: source } : {}),
       aliases: [...new Set([id, name, ...(oid ? [oid] : [])])],
       abilities: legacy.length > 0
         ? legacy.flatMap((record) => abilities(record["Способности"]))
         : abilities(entry.abilities),
       branches,
       spellSlots: spellSlots(entry.spell_slots ?? legacy.find((record) => record.spell_slots !== undefined)?.spell_slots),
+      magicBulletModifier: modifierAmount(entry.magic_bullet_modifier
+        ?? legacy.find((record) => record["ДеБаф_к_пулям"] !== undefined)?.["ДеБаф_к_пулям"]),
       healthMultiplier: nonnegativeNumber(entry.health_multiplier ?? legacyHealthMultiplier) ?? 1,
       statModifiers: statModifiers(modifiers),
-      ...(kind === "race" ? { movement: raceMovement(entry, legacy) } : {}),
+      ...(kind === "race" ? {
+        kdBonus: numeric(entry.kd_bonus ?? legacy.find((record) => record["ДопКД"] != null)?.["ДопКД"]) ?? 0,
+        carryWeightBonus: numeric(raceField(entry, legacy, "carry_weight_bonus", "Плюс_веса")) ?? 0,
+        carryWeightMultiplier: nonnegativeNumber(raceField(entry, legacy, "carry_weight_multiplier", "Множитель_веса")) ?? 1,
+        movement: raceMovement(entry, legacy),
+      } : {}),
     };
   });
+}
+
+function parseLevels(contents: string | undefined): ConfigLevel[] {
+  if (contents === undefined) return [];
+  const source = parseJson(contents, "levels.json");
+  if (!Array.isArray(source)) throw new StorageError("Файл levels.json должен содержать список уровней.");
+
+  const seen = new Set<number>();
+  return source.map((entry): ConfigLevel => {
+    if (!isRecord(entry)) throw new StorageError("Уровень в levels.json должен быть объектом.");
+    const level = nonnegativeCount(entry.level);
+    if (!level || level > 999 || seen.has(level)) {
+      throw new StorageError("Номера уровней в levels.json должны быть уникальными целыми числами от 1 до 999.");
+    }
+    seen.add(level);
+    const statPoints = nonnegativeCount(entry.stat_points ?? 0);
+    const classPoints = nonnegativeCount(entry.class_points ?? 0);
+    const abilityPoints = nonnegativeCount(entry.ability_points ?? 0);
+    const unlocked = nonnegativeCount(entry.unlocks_development_level);
+    if (statPoints === null || classPoints === null || abilityPoints === null
+      || (entry.unlocks_development_level != null && !unlocked)) {
+      throw new StorageError(`Некорректные награды уровня ${level} в levels.json.`);
+    }
+    const choices = entry.trait_choices ?? [];
+    if (!Array.isArray(choices)) throw new StorageError(`Некорректные черты уровня ${level} в levels.json.`);
+    const traitChoices = choices.map((choice) => {
+      const count = isRecord(choice) ? nonnegativeCount(choice.count) : null;
+      const categories = isRecord(choice) ? choice.categories : undefined;
+      if (!count || !Array.isArray(categories) || categories.length === 0
+        || !categories.every((category) => typeof category === "string" && category.trim())) {
+        throw new StorageError(`Некорректный выбор черт уровня ${level} в levels.json.`);
+      }
+      return { count, categories: [...new Set(categories.map((category: string) => category.trim()))] };
+    });
+    return { level, statPoints, classPoints, abilityPoints, traitChoices, unlocksDevelopmentLevel: unlocked };
+  }).sort((a, b) => a.level - b.level);
 }
 
 export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
@@ -369,10 +423,14 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
   if (new Set(traits.map(({ id }) => id)).size !== traits.length) {
     throw new StorageError("Идентификаторы черт должны быть уникальными.");
   }
+  const bonuses = files["bonus.json"] === undefined ? [] : parseBonusRules(parseJson(files["bonus.json"], "bonus.json"));
+  if (bonuses === null) throw new StorageError("Файл bonus.json содержит некорректные правила бонусов.");
   return {
-    traits, roundingMode,
+    traits, bonuses, roundingMode, levels: parseLevels(files["levels.json"]), inventory: parseInventoryConfig(files, damageTypes),
     summary: {
       id,
+      name: text(general.name).trim() || id,
+      author: text(general.author).trim(),
       files: filenames,
       castCount: casts.length,
       classesCount: classes.length,
@@ -380,6 +438,7 @@ export function parseConfig(id: string, files: ConfigFiles): LoadedConfig {
       effectsCount: effects.length,
       damageTypesCount: damageTypes.length,
       ruleLinksCount: ruleLinks.length,
+      bonusCount: bonuses.length,
     },
     casts, spells, classes, races, classRecords, raceRecords, effects, damageTypes, ruleLinks,
     referenceBooks: referenceBooks(ruleLinks),

@@ -2,24 +2,30 @@ import { json, type ActionFunctionArgs, type LoaderFunctionArgs } from "@remix-r
 import { Link, useBeforeUnload, useFetcher, useLoaderData, useNavigate, useRevalidator } from "@remix-run/react";
 import { Alert, Button, Divider, FileInput, Group, Modal, Select, Stack, Tabs, Text, TextInput } from "@mantine/core";
 import {
-  Backpack, BookOpen, Check, CircleAlert, FileJson, Ghost, LibraryBig, Plus, RefreshCw,
+  Backpack, BookOpen, Check, CircleAlert, Download, FileJson, Ghost, LibraryBig, Plus, RefreshCw,
   Save, ScrollText, Settings, Sparkles, WandSparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Abilities } from "../components/Abilities";
+import { Bonuses } from "../components/Bonuses";
 import { CharacterHealth, Characteristics } from "../components/Characteristics";
+import { CharacterPortrait } from "../components/CharacterPortrait";
 import { Inventory } from "../components/Inventory";
 import { Journal } from "../components/Journal";
 import { Magic } from "../components/Magic";
+import { NewCharacterModal } from "../components/NewCharacterModal";
 import { ReferenceBooks } from "../components/ReferenceBooks";
 import { SidebarStats, StatsTable } from "../components/SidebarStats";
-import { calculateCharacterScores, calculateMaxHealth, findConfigIdentity, getSpellSlots, normalizeConfigIdentity } from "../config";
-import { CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Multiply, type RoundingMode } from "../math";
+import { calculateCharacterRules } from "../character-rules";
+import { findConfigIdentity } from "../config";
+import { DEFAULT_ROUNDING_MODE, type RoundingMode } from "../math";
 import { healthStatus } from "../health";
-import { EDITABLE_COMBAT_FIELDS, type Character } from "../model";
+import { DEFAULT_INVENTORY_CONFIG } from "../inventory-config";
+import type { Character } from "../model";
 import {
-  createCharacter, getRoundingMode, getSelectedConfig, getVersion, importConfig, listCharacters, listConfigs,
+  createCharacter, createCharacterFromDraft, downloadGitHubConfig, getRoundingMode, getSelectedConfig, getVersion, importConfig, listCharacters, listConfigs,
   loadCharacter, loadConfig, MAX_CONFIG_BYTES, saveCharacter, saveRoundingMode, selectConfig, StorageError,
+  updateGitHubConfig,
 } from "../storage.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -35,18 +41,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
     id ? loadCharacter(id) : null,
     getSelectedConfig(configs),
   ]);
-  const rules = activeConfig ? await loadConfig(activeConfig.id) : null;
+  const sheetConfig = configs.find(({ id }) => id === character?.configId) ?? activeConfig;
+  const rules = sheetConfig ? await loadConfig(sheetConfig.id) : null;
   return json({
-    characters, character, configs, activeConfig, version, roundingOverride,
+    characters, character, configs, activeConfig, sheetConfig, version, roundingOverride,
     roundingMode: roundingOverride ?? rules?.roundingMode ?? DEFAULT_ROUNDING_MODE,
     traits: rules?.traits ?? [],
+    bonuses: rules?.bonuses ?? [],
     classes: rules?.classes ?? [], races: rules?.races ?? [], spells: rules?.spells ?? [],
     referenceBooks: rules?.referenceBooks ?? [],
+    inventoryConfig: rules?.inventory ?? DEFAULT_INVENTORY_CONFIG,
   });
 }
 
-type Intent = "create-character" | "save-character" | "load-config" | "import-config" | "save-rounding";
-type ActionResult = { ok: false; message: string } | {
+type Intent = "create-character" | "save-character" | "load-config" | "import-config" | "save-rounding"
+  | "download-github-config" | "update-github-config";
+type ActionResult = { ok: false; message: string; intent?: string } | {
   ok: true;
   intent: Intent;
   message: string;
@@ -58,6 +68,14 @@ function formText(form: FormData, name: string) {
   return typeof value === "string" ? value : "";
 }
 
+function readCharacterForm(form: FormData): unknown {
+  try {
+    return JSON.parse(formText(form, "character"));
+  } catch {
+    throw new StorageError("Не удалось прочитать данные персонажа.", 400);
+  }
+}
+
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== "POST") {
     return json<ActionResult>({ ok: false, message: "Для внесения изменений используйте метод POST." }, { status: 405 });
@@ -67,23 +85,21 @@ export async function action({ request }: ActionFunctionArgs) {
     return json<ActionResult>({ ok: false, message: "Откройте приложение по его локальному адресу." }, { status: 403 });
   }
 
+  let intent: string | undefined;
   try {
     const form = await request.formData();
-    switch (formText(form, "intent")) {
+    intent = formText(form, "intent");
+    switch (intent) {
       case "create-character": {
-        const character = await createCharacter(formText(form, "name"));
+        const character = form.has("character") || form.has("configId")
+          ? await createCharacterFromDraft(formText(form, "configId"), readCharacterForm(form))
+          : await createCharacter(formText(form, "name"));
         return json<ActionResult>({
           ok: true, intent: "create-character", characterId: character.id, message: "Персонаж создан.",
         });
       }
       case "save-character": {
-        let character: unknown;
-        try {
-          character = JSON.parse(formText(form, "character"));
-        } catch {
-          throw new StorageError("Не удалось прочитать данные персонажа.", 400);
-        }
-        const saved = await saveCharacter(character);
+        const saved = await saveCharacter(readCharacterForm(form));
         return json<ActionResult>({
           ok: true, intent: "save-character", characterId: saved.id, message: "Персонаж сохранён.",
         });
@@ -91,7 +107,19 @@ export async function action({ request }: ActionFunctionArgs) {
       case "load-config": {
         const config = await selectConfig(formText(form, "configId"));
         return json<ActionResult>({
-          ok: true, intent: "load-config", message: `Конфигурация «${config.id}» загружена.`,
+          ok: true, intent: "load-config", message: `Конфигурация «${config.name}» загружена.`,
+        });
+      }
+      case "download-github-config": {
+        const config = await downloadGitHubConfig(formText(form, "githubUrl"));
+        return json<ActionResult>({
+          ok: true, intent: "download-github-config", message: `Конфигурация «${config.name}» скачана и выбрана.`,
+        });
+      }
+      case "update-github-config": {
+        const config = await updateGitHubConfig(formText(form, "configId"));
+        return json<ActionResult>({
+          ok: true, intent: "update-github-config", message: `Конфигурация «${config.name}» обновлена с GitHub.`,
         });
       }
       case "save-rounding": {
@@ -119,7 +147,7 @@ export async function action({ request }: ActionFunctionArgs) {
         }
         const config = await importConfig(formText(form, "configId"), files);
         return json<ActionResult>({
-          ok: true, intent: "import-config", message: `Конфигурация «${config.id}» импортирована и загружена.`,
+          ok: true, intent: "import-config", message: `Конфигурация «${config.name}» импортирована и загружена.`,
         });
       }
       default:
@@ -127,11 +155,11 @@ export async function action({ request }: ActionFunctionArgs) {
     }
   } catch (error) {
     if (error instanceof StorageError) {
-      return json<ActionResult>({ ok: false, message: error.message }, { status: error.status });
+      return json<ActionResult>({ ok: false, intent, message: error.message }, { status: error.status });
     }
     console.error(error);
     return json<ActionResult>({
-      ok: false, message: "Не удалось выполнить запрос. Проверьте журнал локального сервера.",
+      ok: false, intent, message: "Не удалось выполнить запрос. Проверьте журнал локального сервера.",
     }, { status: 500 });
   }
 }
@@ -180,45 +208,6 @@ function FormResult({ result }: { result?: ActionResult }) {
   );
 }
 
-function NewCharacterModal({ onClose, onCreate }: { onClose: () => void; onCreate: (id: string) => void }) {
-  const fetcher = useFetcher<typeof action>();
-  const result = fetcher.data;
-  const busy = fetcher.state !== "idle";
-  const finished = useRef(false);
-
-  useEffect(() => {
-    if (!busy && !finished.current && result?.ok && result.characterId) {
-      finished.current = true;
-      onCreate(result.characterId);
-    }
-  }, [busy, onCreate, result]);
-
-  return (
-    <Modal
-      opened
-      onClose={onClose}
-      title="Новый персонаж"
-      classNames={dialogClassNames}
-      centered
-      closeOnClickOutside={!busy}
-      closeOnEscape={!busy}
-      withCloseButton={!busy}
-    >
-      <fetcher.Form method="post">
-        <Stack gap="md">
-          <input type="hidden" name="intent" value="create-character" />
-          <TextInput name="name" label="Имя" placeholder="Например, Роуэн Эшвейл" maxLength={100} required data-autofocus />
-          <FormResult result={result && !result.ok ? result : undefined} />
-          <Group justify="flex-end">
-            <Button type="button" variant="default" disabled={busy} onClick={onClose}>Отмена</Button>
-            <Button type="submit" leftSection={<Plus size={16} />} loading={busy}>Создать персонажа</Button>
-          </Group>
-        </Stack>
-      </fetcher.Form>
-    </Modal>
-  );
-}
-
 type LoaderData = ReturnType<typeof useLoaderData<typeof loader>>;
 
 function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pick<LoaderData, "configs" | "activeConfig" | "roundingOverride"> & { onClose: () => void }) {
@@ -227,18 +216,23 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
   const [selection, setSelection] = useState<string | null>(activeConfig?.id ?? null);
   const [files, setFiles] = useState<File[]>([]);
   const [importId, setImportId] = useState("");
+  const [githubUrl, setGithubUrl] = useState("");
   const busy = fetcher.state !== "idle";
   const refreshing = revalidator.state !== "idle";
+  const pendingIntent = busy ? fetcher.formData?.get("intent") : undefined;
+  const selectedConfig = configs.find(({ id }) => id === selection);
 
   useEffect(() => {
     setSelection(activeConfig?.id ?? null);
   }, [activeConfig?.id]);
 
   useEffect(() => {
-    if (!busy && fetcher.data?.ok && fetcher.data.intent === "import-config") {
+    if (busy || !fetcher.data?.ok) return;
+    if (fetcher.data.intent === "import-config") {
       setFiles([]);
       setImportId("");
     }
+    if (fetcher.data.intent === "download-github-config") setGithubUrl("");
   }, [busy, fetcher.data]);
 
   function submitImport(event: FormEvent<HTMLFormElement>) {
@@ -247,6 +241,10 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
     const form = new FormData(event.currentTarget);
     for (const file of files) form.append("files", file);
     fetcher.submit(form, { method: "post", encType: "multipart/form-data" });
+  }
+
+  function resultFor(...intents: Intent[]) {
+    return !busy && intents.some((intent) => fetcher.data?.intent === intent) ? fetcher.data : undefined;
   }
 
   return (
@@ -278,10 +276,11 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
               ]}
             />
             <Group>
-              <Button type="submit" disabled={busy || refreshing} loading={busy && fetcher.formData?.get("intent") === "save-rounding"}>
+              <Button type="submit" disabled={busy || refreshing} loading={pendingIntent === "save-rounding"}>
                 Сохранить правило округления
               </Button>
             </Group>
+            <FormResult result={resultFor("save-rounding")} />
           </Stack>
         </fetcher.Form>
 
@@ -289,26 +288,61 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
 
         <fetcher.Form method="post">
           <Stack gap="sm">
-            <input type="hidden" name="intent" value="load-config" />
             <input type="hidden" name="configId" value={selection ?? ""} />
             <Select
               label="Конфигурация"
-              description="Загрузите конфигурацию из локальной папки configs."
-              data={configs.map(({ id, files }) => ({ value: id, label: `${id} · ${fileCount(files.length)}` }))}
+              description="Выберите установленную конфигурацию."
+              data={configs.map(({ id, name }) => ({ value: id, label: name }))}
+              renderOption={({ option }) => {
+                const config = configs.find(({ id }) => id === option.value);
+                return config && (
+                  <Stack gap={1} style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                    <Text size="sm">{config.name}</Text>
+                    <Text size="xs" c="dimmed">
+                      {[config.author, fileCount(config.files.length)].filter(Boolean).join(" · ")}
+                    </Text>
+                  </Stack>
+                );
+              }}
               value={selection}
               onChange={setSelection}
               placeholder="Конфигурации не найдены"
               allowDeselect={false}
               disabled={busy || configs.length === 0}
             />
-            <Text size="sm" c="dimmed">
-              {activeConfig ? `Активная конфигурация: ${activeConfig.id}` : "Активная конфигурация не выбрана."}
-            </Text>
-            {activeConfig && <ConfigContents config={activeConfig} />}
+            {activeConfig ? (
+              <Stack gap={2} style={{ overflowWrap: "anywhere" }}>
+                <Text size="sm" c="dimmed">Активная конфигурация</Text>
+                <Text size="sm" fw={650}>{activeConfig.name}</Text>
+                {activeConfig.author && <Text component="small" size="xs" c="dimmed">{activeConfig.author}</Text>}
+                <ConfigContents config={activeConfig} />
+              </Stack>
+            ) : (
+              <Text size="sm" c="dimmed">Активная конфигурация не выбрана.</Text>
+            )}
             <Group>
-              <Button type="submit" disabled={!selection || refreshing} loading={busy && fetcher.formData?.get("intent") === "load-config"}>
+              <Button
+                type="submit"
+                name="intent"
+                value="load-config"
+                disabled={!selectedConfig || busy || refreshing}
+                loading={pendingIntent === "load-config"}
+              >
                 Загрузить конфигурацию
               </Button>
+              {selectedConfig?.githubUrl && (
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="update-github-config"
+                  variant="light"
+                  leftSection={<RefreshCw size={15} />}
+                  disabled={busy || refreshing}
+                  loading={pendingIntent === "update-github-config"}
+                >
+                  Обновить с GitHub
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="subtle"
@@ -320,6 +354,38 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
                 Обновить список
               </Button>
             </Group>
+            <FormResult result={resultFor("load-config", "update-github-config")} />
+          </Stack>
+        </fetcher.Form>
+
+        <Divider className="workbench-dialog-divider" />
+
+        <fetcher.Form method="post">
+          <Stack gap="sm">
+            <input type="hidden" name="intent" value="download-github-config" />
+            <TextInput
+              label="Ссылка на GitHub"
+              name="githubUrl"
+              description="Подойдёт ссылка на репозиторий, папку или файл конфигурации."
+              placeholder="https://github.com/user/repo"
+              inputMode="url"
+              autoComplete="url"
+              value={githubUrl}
+              onChange={(event) => setGithubUrl(event.currentTarget.value)}
+              disabled={busy}
+              required
+            />
+            <Group>
+              <Button
+                type="submit"
+                leftSection={<Download size={16} />}
+                disabled={!githubUrl.trim() || busy || refreshing}
+                loading={pendingIntent === "download-github-config"}
+              >
+                Скачать с GitHub
+              </Button>
+            </Group>
+            <FormResult result={resultFor("download-github-config")} />
           </Stack>
         </fetcher.Form>
 
@@ -343,7 +409,7 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
             />
             <FileInput
               label="Файлы конфигурации"
-              description="Выберите все файлы конфигурации сразу. Если есть main.json и traits.json, добавьте и их."
+              description="Выберите все файлы конфигурации сразу. Если есть main.json, traits.json или bonus.json, добавьте и их."
               placeholder="Выберите файлы конфигурации"
               leftSection={<FileJson size={17} />}
               multiple
@@ -356,16 +422,17 @@ function SettingsModal({ configs, activeConfig, roundingOverride, onClose }: Pic
               <Button
                 type="submit"
                 variant="light"
-                disabled={files.length === 0 || !importId || refreshing || (busy && fetcher.formData?.get("intent") !== "import-config")}
-                loading={busy && fetcher.formData?.get("intent") === "import-config"}
+                disabled={files.length === 0 || !importId || busy || refreshing}
+                loading={pendingIntent === "import-config"}
               >
                 Импортировать и загрузить
               </Button>
             </Group>
+            <FormResult result={resultFor("import-config")} />
           </Stack>
         </form>
 
-        <FormResult result={busy ? undefined : fetcher.data} />
+        <FormResult result={!busy && !fetcher.data?.intent ? fetcher.data : undefined} />
       </Stack>
     </Modal>
   );
@@ -379,6 +446,7 @@ function ConfigContents({ config }: { config: NonNullable<LoaderData["activeConf
     [config.effectsCount, "Эффекты"],
     [config.damageTypesCount, "Типы урона"],
     [config.ruleLinksCount, "Ссылки на правила"],
+    [config.bonusCount, "Правила бонусов"],
   ];
   return (
     <Stack gap={2}>
@@ -391,7 +459,7 @@ function ConfigContents({ config }: { config: NonNullable<LoaderData["activeConf
 }
 
 export default function Workbench() {
-  const { character, characters, configs, activeConfig, version, roundingMode, roundingOverride, traits, classes, races, spells, referenceBooks } = useLoaderData<typeof loader>();
+  const { character, characters, configs, activeConfig, sheetConfig, version, roundingMode, roundingOverride, traits, bonuses, classes, races, spells, referenceBooks, inventoryConfig } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const save = useFetcher<typeof action>();
   const [modal, setModal] = useState<"settings" | "character" | null>(null);
@@ -443,27 +511,20 @@ export default function Workbench() {
 
   const identity = draft ? [draft.ancestry, draft.characterClass].filter(Boolean).join(" · ") : "";
   const displayName = draft?.name.trim() || "Персонаж без имени";
-  const className = draft?.characterClass ?? "";
-  const configuredClass = findConfigIdentity(classes, className);
-  const configuredRace = draft ? findConfigIdentity(races, draft.ancestry) : undefined;
-  const movement = configuredRace?.movement;
-  const turnLength = movement?.baseStickLength != null
-    ? Multiply(movement.baseStickLength, movement.stickLengthMultiplier, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION)
-    : null;
+  const rules = draft ? calculateCharacterRules(
+    draft, findConfigIdentity(races, draft.ancestry), findConfigIdentity(classes, draft.characterClass), bonuses, roundingMode, inventoryConfig,
+  ) : null;
   const configuredCombat = [
-    { label: "Длина хода", value: turnLength },
-    { label: "Действия", value: movement?.actions ?? null },
-    { label: "Контрдействия", value: movement?.counteraction ?? null },
+    { label: "Длина хода", value: rules?.turnLength ?? null },
+    { label: "Действия", value: rules?.actions ?? null },
+    { label: "Контрдействия", value: rules?.counteraction ?? null },
+    { label: "КД", value: rules?.kd ?? null },
+    { label: "КД головы", value: rules?.helmetKd ?? null },
   ].map(({ label, value }) => ({
     label,
     value: value !== null && Number.isFinite(value) ? combatNumberFormat.format(value) : "—",
   }));
-  const scores = draft ? calculateCharacterScores(draft, configuredRace, configuredClass) : null;
-  const maxHealth = draft && scores ? calculateMaxHealth(scores.constitution.value, draft.level, classes, className, roundingMode) : 0;
-  const magicalTriad = [className, ...(configuredClass?.aliases ?? [])].some((name) =>
-    ["druid", "mage", "sorcerer", "друид", "маг", "чародей"].includes(normalizeConfigIdentity(name)),
-  );
-  const mentalCd = scores ? Multiply(scores.intelligence.value, magicalTriad ? 4 : 2, roundingMode) : 0;
+  const maxHealth = rules?.maxHealth ?? 0;
   const status = draft ? healthStatus(draft.health, maxHealth, roundingMode) : null;
 
   return (
@@ -509,7 +570,12 @@ export default function Workbench() {
             <Settings size={19} strokeWidth={1.8} />
             <span>
               Настройки
-              {activeConfig ? <small>{activeConfig.id}</small> : null}
+              {activeConfig && (
+                <>
+                  <span className="workbench-settings-config">{activeConfig.name}</span>
+                  {activeConfig.author && <small>{activeConfig.author}</small>}
+                </>
+              )}
             </span>
           </button>
           <p className="workbench-version" aria-label={`Версия ${version}`}>v{version}</p>
@@ -517,30 +583,35 @@ export default function Workbench() {
       </aside>
 
       <div className="workbench-content" data-has-stats={draft ? "" : undefined}>
-        {scores && <StatsTable scores={scores} roundingMode={roundingMode} />}
+        {rules && <StatsTable scores={rules.scores} roundingMode={roundingMode} />}
         <main className="workbench-main">
-          {draft ? (
+          {draft && rules ? (
             <>
               <header className="workbench-hero workbench-hero-combat">
-                <div className="workbench-identity">
-                  <div className="workbench-portrait" aria-hidden="true">{characterInitial(displayName)}</div>
-                  <div className="workbench-identity-text">
-                    <h1>{displayName}</h1>
-                    <div className="workbench-identity-details">
-                      <span className="workbench-level">Уровень {draft.level}</span>
-                      {identity}
-                    </div>
+                <CharacterPortrait
+                  key={draft.id}
+                  avatar={draft.avatar}
+                  initial={characterInitial(displayName)}
+                  onChange={(avatar) => {
+                    setDrafts((previous) => new Map(previous).set(draft.id, {
+                      ...(previous.get(draft.id) ?? draft),
+                      avatar,
+                    }));
+                  }}
+                >
+                  <h1>{displayName}</h1>
+                  <div className="workbench-identity-details">
+                    <span className="workbench-level">Уровень {draft.level}</span>
+                    {identity}
+                    {draft.configId && sheetConfig && <span>{sheetConfig.name}</span>}
                   </div>
-                </div>
+                </CharacterPortrait>
                 <section className="workbench-combat" aria-label="Боевые характеристики">
                   <dl className="workbench-combat-values">
                     {configuredCombat.map(({ label, value }) => (
                       <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
                     ))}
-                    {EDITABLE_COMBAT_FIELDS.map(({ key, label }) => (
-                      <div key={key}><dt>{label}</dt><dd>{draft[key] ?? "—"}</dd></div>
-                    ))}
-                    <div><dt>Ментальное КД</dt><dd>{mentalCd}</dd></div>
+                    <div><dt>Ментальное КД</dt><dd>{rules.mentalCd}</dd></div>
                   </dl>
                   <CharacterHealth key={draft.id} character={draft} onChange={editCharacter} maxHealth={maxHealth} roundingMode={roundingMode} status={status} />
                 </section>
@@ -552,6 +623,7 @@ export default function Workbench() {
                     {saving ? "Сохранение…" : dirty ? "Есть несохранённые изменения" : <><Check size={14} /> Все изменения сохранены</>}
                   </span>
                 </div>
+                <Bonuses values={rules.values} activeRules={rules.activeRules} combatBuffs={rules.combatBuffs} />
               </header>
 
               {hasSaveError ? <div className="workbench-save-error"><FormResult result={{ ok: false, message: saveError }} /></div> : null}
@@ -578,16 +650,16 @@ export default function Workbench() {
                 ))}
               </Tabs.List>
             </div>
-            {draft && scores && (
+            {draft && rules && (
               <>
                 <Tabs.Panel value="characteristics">
-                  <Characteristics key={draft.id} character={draft} scores={scores} configuredCombat={configuredCombat} onChange={editCharacter} classes={classes} races={races} roundingMode={roundingMode} />
+                  <Characteristics key={draft.id} character={draft} scores={rules.scores} onChange={editCharacter} classes={classes} races={races} roundingMode={roundingMode} />
                 </Tabs.Panel>
                 <Tabs.Panel value="inventory">
-                  <Inventory key={draft.id} character={draft} strength={scores.strength.value} onChange={editCharacter} roundingMode={roundingMode} />
+                  <Inventory key={draft.id} character={draft} config={inventoryConfig} carryCapacity={rules.carryCapacity} strength={rules.scores.strength.value} onChange={editCharacter} roundingMode={roundingMode} />
                 </Tabs.Panel>
                 <Tabs.Panel value="abilities">
-                  <Abilities key={draft.id} catalog={traits} character={draft} scores={scores} onChange={editCharacter} classes={classes} races={races} />
+                  <Abilities key={draft.id} catalog={traits} character={draft} scores={rules.scores} onChange={editCharacter} classes={classes} races={races} />
                 </Tabs.Panel>
                 <Tabs.Panel value="magic">
                   <Magic
@@ -595,7 +667,7 @@ export default function Workbench() {
                     character={draft}
                     onChange={editCharacter}
                     catalog={spells}
-                    spellSlots={getSpellSlots(classes, draft.characterClass)}
+                    spellSlots={rules.spellSlots}
                   />
                 </Tabs.Panel>
                 <Tabs.Panel value="journal">
@@ -604,13 +676,15 @@ export default function Workbench() {
               </>
             )}
             <Tabs.Panel value="reference" keepMounted>
-              <ReferenceBooks key={activeConfig?.id} books={referenceBooks} />
+              <ReferenceBooks key={sheetConfig?.id} books={referenceBooks} />
             </Tabs.Panel>
           </Tabs>
         </main>
       </div>
 
-      {modal === "character" ? <NewCharacterModal onClose={() => setModal(null)} onCreate={openCreatedCharacter} /> : null}
+      {modal === "character" ? (
+        <NewCharacterModal configs={configs} selectedConfigId={activeConfig?.id} onClose={() => setModal(null)} onCreate={openCreatedCharacter} />
+      ) : null}
       {modal === "settings" ? <SettingsModal configs={configs} activeConfig={activeConfig} roundingOverride={roundingOverride} onClose={() => setModal(null)} /> : null}
     </div>
   );

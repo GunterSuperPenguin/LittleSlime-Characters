@@ -5,6 +5,7 @@ import type { RoundingMode } from "../math";
 import { formatRollModifier } from "../model";
 
 const signedNumber = new Intl.NumberFormat("ru", { signDisplay: "always", maximumFractionDigits: 20 });
+const sourceLabels = { race: "Раса", class: "Класс", bonus: "Бонус", item: "Предмет" };
 
 export function ScoreTooltip({ score, roundingMode, children }: {
   score: CharacterScore;
@@ -20,16 +21,17 @@ export function ScoreTooltip({ score, roundingMode, children }: {
       label={(
         <>
           <div>Базовое значение: {score.base}</div>
-          {score.sources.length === 0 && <div>Модификаторы расы и класса отсутствуют.</div>}
-          {score.sources.map(({ kind, name, value, roll }) => {
+          {score.sources.length === 0 && <div>Модификаторы отсутствуют.</div>}
+          {score.sources.map(({ kind, name, value, roll, setRoll }, index) => {
             const adjustments = [
               value && `${signedNumber.format(value)} к значению`,
               roll && `${signedNumber.format(roll)} к роллу`,
+              setRoll !== undefined && `ролл = ${signedNumber.format(setRoll)}`,
             ].filter(Boolean).join(", ");
-            return <div key={kind}>{kind === "race" ? "Раса" : "Класс"} «{name}»: {adjustments}</div>;
+            return <div key={index}>{sourceLabels[kind]} «{name}»: {adjustments}</div>;
           })}
           <div>Итоговое значение: {score.value}</div>
-          <div>Итоговый ролл: {formatRollModifier(score.value, roundingMode, score.rollBonus)}</div>
+          <div>Итоговый ролл: {formatRollModifier(score.value, roundingMode, score.rollBonus, score.rollOverride)}</div>
         </>
       )}
     >

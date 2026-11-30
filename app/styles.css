@@ -217,6 +217,11 @@ body {
   font-weight: 400;
 }
 
+.workbench-settings-config {
+  display: block;
+  font-size: 0.8rem;
+}
+
 .workbench-version {
   margin: 0;
   padding-inline: 0.63rem;
@@ -288,13 +293,40 @@ body {
   display: grid;
   place-items: center;
   flex: 0 0 clamp(3.2rem, 6vw, 4.8rem);
+  min-width: 0;
   aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid #785694;
   border-radius: 0.72rem;
   color: #efdfff;
   background: linear-gradient(150deg, #654484, #3a2a52);
   box-shadow: inset 0 0 0 0.25rem #b087ed20;
   font: 400 clamp(1.65rem, 3.7vw, 2.6rem) var(--slime-display);
+  cursor: pointer;
+}
+
+.workbench-portrait:hover {
+  border-color: var(--slime-accent);
+}
+
+.workbench-portrait:focus-visible {
+  outline: 2px solid var(--slime-accent);
+  outline-offset: 3px;
+}
+
+.workbench-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.workbench-portrait-error {
+  margin: 0.35rem 0 0;
+  color: var(--mantine-color-red-3);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .workbench-identity-text {
@@ -479,6 +511,7 @@ body {
     padding: 0.25rem 0.35rem;
   }
 
+  .workbench-settings-config,
   .workbench-settings-toggle small {
     display: none;
   }
@@ -551,6 +584,11 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 1.6fr) auto;
   gap: 1.25rem;
+}
+
+.workbench-hero-bonuses {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 .workbench-combat {

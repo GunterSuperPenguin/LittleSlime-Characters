@@ -43,7 +43,7 @@ function StatsRow({ label, score, roundingMode, className }: {
       <tr className={className} tabIndex={modified ? 0 : undefined}>
         <th scope="row"><span className={modified ? "score-modifier-label" : undefined}>{label}</span></th>
         <td>{score.value}</td>
-        <td>{formatRollModifier(score.value, roundingMode, score.rollBonus)}</td>
+        <td>{formatRollModifier(score.value, roundingMode, score.rollBonus, score.rollOverride)}</td>
       </tr>
     </ScoreTooltip>
   );
