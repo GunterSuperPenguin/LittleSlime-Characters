@@ -5,7 +5,10 @@ import { getRoundingMode, loadConfig, StorageError } from "../storage.server";
 export async function loader({ request }: LoaderFunctionArgs) {
   const id = new URL(request.url).searchParams.get("config") ?? "";
   try {
-    const [config, roundingOverride] = await Promise.all([loadConfig(id), getRoundingMode()]);
+    const [config, roundingOverride] = await Promise.all([
+      loadConfig(id),
+      getRoundingMode(),
+    ]);
     return json({
       ok: true as const,
       id: config.summary.id,
@@ -15,10 +18,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
       levels: config.levels,
       inventory: config.inventory,
       bonuses: config.bonuses,
-      roundingMode: roundingOverride ?? config.roundingMode ?? DEFAULT_ROUNDING_MODE,
+      roundingMode:
+        roundingOverride ?? config.roundingMode ?? DEFAULT_ROUNDING_MODE,
     });
   } catch (error) {
     if (!(error instanceof StorageError)) throw error;
-    return json({ ok: false as const, id, message: error.message }, { status: error.status });
+    return json(
+      { ok: false as const, id, message: error.message },
+      { status: error.status }
+    );
   }
 }
