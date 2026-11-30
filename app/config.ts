@@ -1,16 +1,39 @@
-import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "./math";
+import {
+  Add,
+  CALCULATION_PRECISION,
+  DEFAULT_ROUNDING_MODE,
+  Divide,
+  Multiply,
+  type RoundingMode,
+} from "./math";
 import { INVENTORY_CATALOG_FILES } from "./inventory-config";
 import type { AttributeKey, Character, SkillKey } from "./model";
 
 export const CONFIG_FILE_NAMES = [
-  "casts.json", "Casts", "Class.json", "Race.json", "Effects.json", "TypesDamage.json", "urls.json", "main.json", "traits.json", "bonus.json",
-  "item-categories.json", "armor-types.json", "alchemy-abilities.json", "levels.json", "buffs.json", ...INVENTORY_CATALOG_FILES,
+  "casts.json",
+  "Casts",
+  "Class.json",
+  "Race.json",
+  "Effects.json",
+  "TypesDamage.json",
+  "urls.json",
+  "main.json",
+  "traits.json",
+  "bonus.json",
+  "item-categories.json",
+  "armor-types.json",
+  "alchemy-abilities.json",
+  "levels.json",
+  "buffs.json",
+  ...INVENTORY_CATALOG_FILES,
 ] as const;
 
 export type ConfigFileName = (typeof CONFIG_FILE_NAMES)[number];
 
 export function getConfigFileName(name: string): ConfigFileName | undefined {
-  return CONFIG_FILE_NAMES.find((filename) => filename.toLowerCase() === name.toLowerCase());
+  return CONFIG_FILE_NAMES.find(
+    (filename) => filename.toLowerCase() === name.toLowerCase()
+  );
 }
 
 export interface ConfigAbility {
@@ -33,7 +56,11 @@ export type CharacterScore = {
   value: number;
   rollBonus: number;
   rollOverride?: number;
-  sources: (ScoreModifier & { kind: "race" | "class" | "bonus" | "item"; name: string; setRoll?: number })[];
+  sources: (ScoreModifier & {
+    kind: "race" | "class" | "bonus" | "item";
+    name: string;
+    setRoll?: number;
+  })[];
 };
 export type CharacterScores = Record<ScoreKey, CharacterScore>;
 
@@ -68,47 +95,101 @@ export interface ReferenceBook {
 }
 
 export function normalizeConfigIdentity(value: string): string {
-  return value.trim().toLowerCase().replace(/[\s_-]+/g, "-");
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "-");
 }
 
-export function findConfigIdentity(identities: readonly ConfigIdentity[], value: string): ConfigIdentity | undefined {
+export function findConfigIdentity(
+  identities: readonly ConfigIdentity[],
+  value: string
+): ConfigIdentity | undefined {
   const query = normalizeConfigIdentity(value);
   if (!query) return undefined;
-  return identities.find(({ name }) => normalizeConfigIdentity(name) === query)
-    ?? identities.find(({ aliases }) => aliases.some((alias) => normalizeConfigIdentity(alias) === query));
+  return (
+    identities.find(({ name }) => normalizeConfigIdentity(name) === query) ??
+    identities.find(({ aliases }) =>
+      aliases.some((alias) => normalizeConfigIdentity(alias) === query)
+    )
+  );
 }
 
 export function calculateCharacterScores(
   character: Character,
   race: ConfigIdentity | undefined,
-  characterClass: ConfigIdentity | undefined,
+  characterClass: ConfigIdentity | undefined
 ): CharacterScores {
-  const identities = [{ kind: "race", identity: race }, { kind: "class", identity: characterClass }] as const;
+  const identities = [
+    { kind: "race", identity: race },
+    { kind: "class", identity: characterClass },
+  ] as const;
   const baseScores = { ...character.attributes, ...character.skills };
 
-  return Object.fromEntries(Object.entries(baseScores).map(([key, base]) => {
-    const sources = identities.flatMap(({ kind, identity }) => {
-      const modifier = identity?.statModifiers[key as ScoreKey];
-      return identity && modifier && (modifier.value !== 0 || modifier.roll !== 0)
-        ? [{ kind, name: identity.name, ...modifier }]
-        : [];
-    });
-    const value = sources.reduce((total, modifier) => total + modifier.value, base);
-    const rollBonus = sources.reduce((total, modifier) => total + modifier.roll, 0);
-    return [key, { base, value, rollBonus, sources }];
-  })) as CharacterScores;
+  return Object.fromEntries(
+    Object.entries(baseScores).map(([key, base]) => {
+      const sources = identities.flatMap(({ kind, identity }) => {
+        const modifier = identity?.statModifiers[key as ScoreKey];
+        return identity &&
+          modifier &&
+          (modifier.value !== 0 || modifier.roll !== 0)
+          ? [{ kind, name: identity.name, ...modifier }]
+          : [];
+      });
+      const value = sources.reduce(
+        (total, modifier) => total + modifier.value,
+        base
+      );
+      const rollBonus = sources.reduce(
+        (total, modifier) => total + modifier.roll,
+        0
+      );
+      return [key, { base, value, rollBonus, sources }];
+    })
+  ) as CharacterScores;
 }
 
 export function calculateMaxHealth(
   constitution: number,
   level: number,
   healthMultiplier: number,
-  roundingMode: RoundingMode = DEFAULT_ROUNDING_MODE,
+  roundingMode: RoundingMode = DEFAULT_ROUNDING_MODE
 ): number {
-  const levelBonus = Divide(level, 10, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
-  const levelFactor = Add(1, levelBonus, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
-  const baseHealth = Multiply(Multiply(Math.max(0, constitution), 10), levelFactor, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
-  const maximum = Multiply(baseHealth, healthMultiplier, roundingMode);
+  const rawHealth = Multiply(Math.max(0, constitution), 10, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
+  const baseHealth = Multiply(
+    rawHealth,
+    healthMultiplier,
+    DEFAULT_ROUNDING_MODE,
+    CALCULATION_PRECISION
+  );
+
+  const tenPercentOfBase = Divide(
+    baseHealth,
+    10,
+    DEFAULT_ROUNDING_MODE,
+    CALCULATION_PRECISION
+  );
+
+  const effectiveLevels = Math.max(0, level - 1);
+  const totalLevelBonus = Multiply(
+    tenPercentOfBase,
+    effectiveLevels,
+    DEFAULT_ROUNDING_MODE,
+    CALCULATION_PRECISION
+  );
+
+  const maximum = Add(baseHealth, totalLevelBonus, roundingMode);
+
+  // console.log("calculateMaxHealth debug:", {
+  //   constitution,
+  //   level,
+  //   healthMultiplier,
+  //   baseHealth,
+  //   tenPercentOfBase,
+  //   totalLevelBonus,
+  //   maximum,
+  // });
+
   return Number.isFinite(maximum) ? maximum : Add(baseHealth, 0, roundingMode);
 }
 

@@ -43,7 +43,7 @@ Settings displays the name and author from `main.json` along with the loaded fil
 
 ## Characteristics and health
 
-The stats panel beside the character sidebar mirrors your character's attributes, skills, and roll modifiers across all tabs. The sidebar shows character details and health. Edit scores and Current HP in **Characteristics**. Maximum HP is read-only and uses the active configuration's applicable `max_health` rule from `bonus.json`. The fallback formula is Constitution × 10 × the selected class's `health_multiplier` × (1 + level / 10). Classes without a configured multiplier use 1. Current HP is saved separately and can exceed the calculated maximum.
+The stats panel beside the character sidebar mirrors your character's attributes, skills, and roll modifiers across all tabs. The sidebar shows character details and health. Edit scores and Current HP in **Characteristics**. Base HP equals Constitution × 10 × the selected class's `health_multiplier`, which defaults to 1. Maximum HP starts at Base HP + Base HP × 0.1 × (level − 1), then applies other HP modifiers. Current HP is saved separately and can exceed the calculated maximum.
 
 Body KD equals the effective Constitution score plus the race's `kd_bonus` and the KD of equipped armor and shields. Head KD is the KD of equipped helmets. Each equipped inventory row contributes once, regardless of its quantity.
 

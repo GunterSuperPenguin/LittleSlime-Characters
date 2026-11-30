@@ -71,7 +71,13 @@ export function calculateCharacterRules(
     }
   }
 
-  const applied = evaluateBonusRules(bonuses, formulaVariables(scores, character.level, healthMultiplier, roundingMode), classIds);
+  const applied = evaluateBonusRules(bonuses, formulaVariables(scores, character.level, healthMultiplier, roundingMode), classIds)
+    .flatMap((rule) => {
+      // The old Constitution rule replaced base HP with just the level bonus.
+      if (rule.stat !== "body_type" || rule.key !== "maximum_health") return [rule];
+      const effects = rule.effects.filter(({ target, operation }) => target !== "max_health" || operation !== "set");
+      return effects.length ? [{ ...rule, effects }] : [];
+    });
   const activeRules = new Map(scoreRules.map((rule) => [JSON.stringify([rule.stat, rule.key]), rule]));
   for (const rule of applied) {
     if (rule.effects.length && rule.effects.every(({ target }) => target === "passive_lie_detection")) continue;
