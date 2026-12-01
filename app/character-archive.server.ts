@@ -1,4 +1,5 @@
 import { packCharacterZip, unpackCharacterZip } from "./character-zip.server";
+import { convertLegacyCharacter } from "./legacy-character.server";
 import { importCharacterPortable, loadCharacterPortable } from "./storage.server";
 import { parseJson, StorageError } from "./storage-json.server";
 
@@ -15,14 +16,17 @@ export async function exportCharacter(id: string): Promise<{ filename: string; d
 
 export async function importCharacter(data: ArrayBuffer | Uint8Array) {
   const zip = data instanceof ArrayBuffer ? Buffer.from(data) : Buffer.from(data.buffer, data.byteOffset, data.byteLength);
-  const { main, avatar } = await unpackCharacterZip(zip);
+  const archive = await unpackCharacterZip(zip);
+  const filename = archive.format === "legacy" ? "Config.json" : "main.json";
   let text: string;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(main);
+    text = new TextDecoder("utf-8", { fatal: true }).decode(archive.main);
   } catch {
-    throw new StorageError("Файл main.json должен быть в кодировке UTF-8.");
+    throw new StorageError(`Файл ${filename} должен быть в кодировке UTF-8.`);
   }
-  return importCharacterPortable(parseJson(text, "main.json"), avatar);
+  const document = parseJson(text, filename);
+  const character = archive.format === "legacy" ? await convertLegacyCharacter(document, archive.notes) : document;
+  return importCharacterPortable(character, archive.avatar);
 }
 
 export async function duplicateCharacter(id: string) {

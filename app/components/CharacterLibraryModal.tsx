@@ -61,7 +61,8 @@ export function CharacterLibraryModal({ operation, onClose, onComplete }: {
       }}>
         <Stack gap="md">
           {operation.kind === "import" ? (
-            <FileInput label="ZIP-архив персонажа" placeholder="Выберите файл .zip" accept=".zip,application/zip"
+            <FileInput label="ZIP-архив персонажа" description="Поддерживаются текущие ZIP-архивы и старые сохранения DND Helper."
+              placeholder="Выберите файл .zip" accept=".zip,application/zip"
               value={file} onChange={setFile} disabled={busy} />
           ) : operation.kind === "delete" ? (
             <Text size="sm">Удалить персонажа «{operation.name}» и его данные с этого устройства?

@@ -37,6 +37,8 @@ Click the character portrait to choose a PNG, JPG, JPEG, SVG, GIF, or WebP avata
 
 Use the sheet’s actions menu to duplicate or delete a character, or to export the saved sheet and its avatar as a ZIP file. Use **Import character** beside the character list to open a ZIP export. Import and duplication create independent character entries with new IDs. Character archives reference the rules configuration by ID. Install that configuration separately if you want its rules and catalogs on another device.
 
+**Import character** also converts older DND Helper ZIP saves containing `Config.json`, an optional portrait, and RTF notes. The converter matches class, race, branch ranks, and spell details against the corresponding installed rules configuration when available. It keeps unsupported legacy settings and original out-of-range values in the journal. Legacy RTF notes become plain-text journal entries.
+
 The wizard reads available levels, accumulated attribute points, and trait slots from the selected system's `levels.json`. Level 1 in the Gunter configuration starts with 66 attribute points. The creation ranges for base scores are 4–16 for attributes and 3–20 for skills. Each skill group gets its attribute's base score × the number of skills in the group × 0.6, rounded using the selected rounding rule. The group budget covers at least the minimum score for each skill. Starting items can be at most Poor quality.
 
 ## Configuration

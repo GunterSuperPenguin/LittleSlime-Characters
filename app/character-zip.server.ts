@@ -4,6 +4,8 @@ import { MAX_AVATAR_BYTES } from "./avatar";
 import { StorageError } from "./storage-json.server";
 
 const maxCharacterDocumentBytes = 32 * 1024 * 1024;
+const maxLegacyNoteBytes = 1024 * 1024;
+const maxLegacyNotes = 1024;
 export const MAX_CHARACTER_ARCHIVE_BYTES = maxCharacterDocumentBytes + MAX_AVATAR_BYTES + 128 * 1024;
 
 const endRecordSize = 22;
@@ -34,6 +36,10 @@ function checksum(bytes: Uint8Array): number {
 }
 
 type ArchiveFile = { name: string; bytes: Buffer };
+
+type CharacterArchive =
+  | { format: "current"; main: Buffer; avatar?: ArchiveFile }
+  | { format: "legacy"; main: Buffer; avatar?: ArchiveFile; notes: ArchiveFile[] };
 
 function archiveError(): never {
   throw new StorageError("Повреждённый или неподдерживаемый ZIP-архив персонажа.");
@@ -107,6 +113,7 @@ function findEndRecord(zip: Buffer): number {
 
 type ZipEntry = {
   path: string;
+  filename: Buffer;
   isDirectory: boolean;
   offset: number;
   flags: number;
@@ -121,7 +128,7 @@ function readDirectory(zip: Buffer) {
   const count = zip.readUInt16LE(end + 10);
   const start = zip.readUInt32LE(end + 16);
   const size = zip.readUInt32LE(end + 12);
-  if (count < 1 || count > 3 || start + size !== end
+  if (count < 1 || count > maxLegacyNotes + 4 || start + size !== end
     || zip.readUInt32LE(end + 4) !== 0 || zip.readUInt16LE(end + 8) !== count) archiveError();
 
   const entries: ZipEntry[] = [];
@@ -135,7 +142,8 @@ function readDirectory(zip: Buffer) {
     const next = filenameStart + filenameLength + extraLength + commentLength;
     if (filenameLength === 0 || next > end || zip.readUInt16LE(cursor + 34) !== 0) archiveError();
 
-    const path = zip.toString("utf8", filenameStart, filenameStart + filenameLength);
+    const filename = zip.subarray(filenameStart, filenameStart + filenameLength);
+    const path = filename.toString("utf8");
     const isDirectory = path.endsWith("/");
     const mode = zip.readUInt16LE(cursor + 40) & 0o170000;
     const flags = zip.readUInt16LE(cursor + 8);
@@ -144,7 +152,7 @@ function readDirectory(zip: Buffer) {
       || (flags & ~(utf8Flag | descriptorFlag | 0x0006)) !== 0 || (method !== 0 && method !== 8)) archiveError();
 
     entries.push({
-      path, isDirectory, flags, method,
+      path, filename, isDirectory, flags, method,
       offset: zip.readUInt32LE(cursor + 42),
       crc: zip.readUInt32LE(cursor + 16),
       packedSize: zip.readUInt32LE(cursor + 20),
@@ -157,7 +165,7 @@ function readDirectory(zip: Buffer) {
 }
 
 async function unpackEntry(zip: Buffer, entry: ZipEntry, nextOffset: number): Promise<Buffer> {
-  const { offset, flags, method, crc, packedSize, size, path } = entry;
+  const { offset, flags, method, crc, packedSize, size, filename } = entry;
   if (offset + localHeaderSize > nextOffset || zip.readUInt32LE(offset) !== localHeader) archiveError();
   if (zip.readUInt16LE(offset + 6) !== flags || zip.readUInt16LE(offset + 8) !== method) archiveError();
 
@@ -165,7 +173,7 @@ async function unpackEntry(zip: Buffer, entry: ZipEntry, nextOffset: number): Pr
   const filenameEnd = filenameStart + zip.readUInt16LE(offset + 26);
   const dataStart = filenameEnd + zip.readUInt16LE(offset + 28);
   const dataEnd = dataStart + packedSize;
-  if (dataEnd > nextOffset || zip.toString("utf8", filenameStart, filenameEnd) !== path) archiveError();
+  if (dataEnd > nextOffset || !filename.equals(zip.subarray(filenameStart, filenameEnd))) archiveError();
 
   if (!(flags & descriptorFlag)) {
     if (zip.readUInt32LE(offset + 14) !== crc || zip.readUInt32LE(offset + 18) !== packedSize
@@ -190,37 +198,56 @@ async function unpackEntry(zip: Buffer, entry: ZipEntry, nextOffset: number): Pr
   return bytes;
 }
 
-export async function unpackCharacterZip(zip: Buffer): Promise<{ main: Buffer; avatar?: ArchiveFile }> {
+export async function unpackCharacterZip(zip: Buffer): Promise<CharacterArchive> {
   if (zip.length > MAX_CHARACTER_ARCHIVE_BYTES) sizeError();
   const { entries, start } = readDirectory(zip);
   const ordered = entries.sort((left, right) => left.offset - right.offset);
   if (ordered[0].offset !== 0 || ordered.some(({ offset }, index) =>
     offset >= start || (index > 0 && offset === ordered[index - 1].offset))) archiveError();
 
+  const documents = ordered.filter(({ isDirectory, path }) =>
+    !isDirectory && /^(?:[^/]+\/)?(?:main\.json|Config\.json)$/.test(path));
+  if (documents.length !== 1) archiveError();
+  const document = documents[0];
+  const root = document.path.slice(0, document.path.lastIndexOf("/") + 1);
+  const legacy = document.path.slice(root.length) === "Config.json";
+
   let main: Buffer | undefined;
   let avatar: ArchiveFile | undefined;
-  let root: string | undefined;
-  let directory: string | undefined;
+  const notes: ArchiveFile[] = [];
+  const paths = new Set<string>();
+  let totalSize = 0;
   for (const [index, entry] of ordered.entries()) {
-    const parts = (entry.isDirectory ? entry.path.slice(0, -1) : entry.path).split("/");
-    if (parts.length > 2 || parts.some((part) => !part || part === "." || part === ".." || /[\x00-\x1f\\:]/.test(part))) archiveError();
-    const name = parts[parts.length - 1];
+    const { path, size } = entry;
+    const parts = (entry.isDirectory ? path.slice(0, -1) : path).split("/");
+    if (!path.startsWith(root) || paths.has(path)
+      || parts.some((part) => !part || part === "." || part === ".." || /[\x00-\x1f\\:]/.test(part))) archiveError();
+    paths.add(path);
+    const name = path.slice(root.length);
+    const nextOffset = ordered[index + 1]?.offset ?? start;
     if (entry.isDirectory) {
-      if (parts.length !== 1 || entry.size !== 0 || directory !== undefined) archiveError();
-      directory = name;
-    } else {
-      const currentRoot = parts.length === 2 ? parts[0] : "";
-      if ((root !== undefined && root !== currentRoot) || (name === "main.json" ? main : avatar)) archiveError();
-      root = currentRoot;
-      if (entry.size > fileLimit(name)) sizeError();
+      if (size !== 0 || (name !== "" && !(legacy && name === "Notes/"))) archiveError();
+      await unpackEntry(zip, entry, nextOffset);
+      continue;
     }
-    const bytes = await unpackEntry(zip, entry, ordered[index + 1]?.offset ?? start);
-    if (!entry.isDirectory) {
-      if (name === "main.json") main = bytes;
-      else avatar = { name, bytes };
+
+    totalSize += size;
+    if (totalSize > maxCharacterDocumentBytes + MAX_AVATAR_BYTES) sizeError();
+    if (entry === document) {
+      if (size > maxCharacterDocumentBytes) sizeError();
+      main = await unpackEntry(zip, entry, nextOffset);
+    } else if (legacy && /^Notes\/[^/]+\.[rR][tT][fF]$/.test(name)) {
+      if (size > maxLegacyNoteBytes || notes.length === maxLegacyNotes) sizeError();
+      notes.push({ name, bytes: await unpackEntry(zip, entry, nextOffset) });
+    } else {
+      const oldAvatar = legacy ? /^image\.(png|jpe?g)$/.exec(name) : null;
+      if (avatar || (legacy && !oldAvatar)) archiveError();
+      const avatarName = oldAvatar ? `avatar.${oldAvatar[1]}` : name;
+      if (size > fileLimit(avatarName)) sizeError();
+      avatar = { name: avatarName, bytes: await unpackEntry(zip, entry, nextOffset) };
     }
   }
 
-  if (!main || (directory !== undefined && root !== directory)) archiveError();
-  return { main, avatar };
+  if (!main) archiveError();
+  return legacy ? { format: "legacy", main, avatar, notes } : { format: "current", main, avatar };
 }
