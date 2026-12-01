@@ -15,7 +15,7 @@ export function ConfiguredTraits({ character, scores, catalog, onChange }: {
   character: Character;
   scores: CharacterScores;
   catalog: readonly ConfigTrait[];
-  onChange: (character: Character) => void;
+  onChange?: (character: Character) => void;
 }) {
   const [selection, setSelection] = useState<string | null>(null);
   const origins = catalog.filter((trait) => trait.category === "origin");
@@ -30,7 +30,7 @@ export function ConfiguredTraits({ character, scores, catalog, onChange }: {
     <Paper className="sheet-panel" withBorder p="md">
       <Stack gap="md">
         <Title order={2} className="sheet-title">Происхождение и черты</Title>
-        <Select
+        {onChange ? <Select
           label="Происхождение"
           placeholder="Выберите происхождение"
           clearable
@@ -42,20 +42,23 @@ export function ConfiguredTraits({ character, scores, catalog, onChange }: {
           }))}
           value={backstory?.id ?? null}
           onChange={(backstoryId) => onChange({ ...character, backstoryId })}
-        />
+        /> : <div>
+          <Text size="sm" c="dimmed">Происхождение</Text>
+          <Text fw={600}>{backstory?.name ?? (character.backstoryId ? "Недоступное происхождение" : "—")}</Text>
+        </div>}
         {backstory?.description && <MarkdownPreview markdown={backstory.description} />}
-        {character.backstoryId && !backstory && (
+        {onChange && character.backstoryId && !backstory && (
           <Button variant="light" onClick={() => onChange({ ...character, backstoryId: null })}>Сбросить недоступное происхождение</Button>
         )}
-        <Select
+        {onChange && <Select
           label="Черта"
           placeholder="Выберите черту"
           searchable
           data={available.map(({ id, name, category }) => ({ value: id, label: `${name} · ${traitCategoryLabels.get(category) ?? category}` }))}
           value={selected?.id ?? null}
           onChange={setSelection}
-        />
-        {selected && (
+        />}
+        {onChange && selected && (
           <Stack gap="xs">
             {selected.description && <MarkdownPreview markdown={selected.description} />}
             {selected.prerequisites && <MarkdownPreview markdown={selected.prerequisites} />}
@@ -75,9 +78,9 @@ export function ConfiguredTraits({ character, scores, catalog, onChange }: {
             <Stack key={id} gap="xs">
               <Group justify="space-between">
                 <Title order={3} size="h5">{trait?.name ?? "Недоступная черта"}</Title>
-                <Button variant="subtle" onClick={() => onChange({
+                {onChange && <Button variant="subtle" onClick={() => onChange({
                   ...character, traitIds: character.traitIds.filter((entry) => entry !== id),
-                })}>Удалить черту</Button>
+                })}>Удалить черту</Button>}
               </Group>
               {trait?.description && <MarkdownPreview markdown={trait.description} />}
             </Stack>

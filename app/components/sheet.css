@@ -143,3 +143,25 @@ td.sheet-roll-cell {
   color: var(--slime-accent);
   text-decoration: underline;
 }
+
+.item-template-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-template-card:hover,
+.item-template-card:focus-within {
+  border-color: var(--slime-accent);
+}
+
+.item-template-card button {
+  width: 100%;
+  height: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: inherit;
+}
+
+.item-template-card button svg {
+  flex-shrink: 0;
+  color: var(--slime-accent);
+}

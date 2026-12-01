@@ -8,6 +8,7 @@ import {
   useBeforeUnload,
   useFetcher,
   useLoaderData,
+  useLocation,
   useNavigate,
   useRevalidator,
 } from "@remix-run/react";
@@ -17,6 +18,7 @@ import {
   Divider,
   FileInput,
   Group,
+  Menu,
   Modal,
   Select,
   Stack,
@@ -25,20 +27,26 @@ import {
   TextInput,
 } from "@mantine/core";
 import {
+  ArrowUp,
   Backpack,
   BookOpen,
   Check,
   CircleAlert,
+  Copy,
   Download,
+  Ellipsis,
   FileJson,
   Ghost,
   LibraryBig,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
   ScrollText,
   Settings,
   Sparkles,
+  Trash2,
+  Upload,
   WandSparkles,
 } from "lucide-react";
 import {
@@ -54,15 +62,18 @@ import {
   CharacterHealth,
   Characteristics,
 } from "../components/Characteristics";
+import { CharacterLibraryModal, type CharacterLibraryOperation } from "../components/CharacterLibraryModal";
 import { CharacterPortrait } from "../components/CharacterPortrait";
 import { Inventory } from "../components/Inventory";
 import { Journal } from "../components/Journal";
+import { LevelUpModal } from "../components/LevelUpModal";
 import { Magic } from "../components/Magic";
 import { NewCharacterModal } from "../components/NewCharacterModal";
 import { ReferenceBooks } from "../components/ReferenceBooks";
 import { StatsTable } from "../components/SidebarStats";
 import { calculateCharacterRules } from "../character-rules";
-import { findConfigIdentity } from "../config";
+import { findConfigIdentity, type ConfigLevel } from "../config";
+import { nextLevelReward, type LevelUpChoices } from "../level-up";
 import { DEFAULT_ROUNDING_MODE, type RoundingMode } from "../math";
 import { healthStatus } from "../health";
 import { DEFAULT_INVENTORY_CONFIG } from "../inventory-config";
@@ -99,7 +110,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     characters.find((entry) => entry.id === requestedId)?.id ??
     characters[0]?.id;
   const [character, activeConfig] = await Promise.all([
-    id ? loadCharacter(id) : null,
+    id ? loadCharacter(id, configs) : null,
     getSelectedConfig(configs),
   ]);
   const sheetConfig =
@@ -116,6 +127,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     roundingMode:
       roundingOverride ?? rules?.roundingMode ?? DEFAULT_ROUNDING_MODE,
     traits: rules?.traits ?? [],
+    levels: rules?.levels ?? [],
     bonuses: rules?.bonuses ?? [],
     classes: rules?.classes ?? [],
     races: rules?.races ?? [],
@@ -128,6 +140,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 type Intent =
   | "create-character"
   | "save-character"
+  | "level-up-character"
   | "load-config"
   | "import-config"
   | "save-rounding"
@@ -147,9 +160,9 @@ function formText(form: FormData, name: string) {
   return typeof value === "string" ? value : "";
 }
 
-function readCharacterForm(form: FormData): unknown {
+function readCharacterForm(form: FormData, field = "character"): unknown {
   try {
-    return JSON.parse(formText(form, "character"));
+    return JSON.parse(formText(form, field));
   } catch {
     throw new StorageError("Не удалось прочитать данные персонажа.", 400);
   }
@@ -193,13 +206,15 @@ export async function action({ request }: ActionFunctionArgs) {
           message: "Персонаж создан.",
         });
       }
-      case "save-character": {
-        const saved = await saveCharacter(readCharacterForm(form));
+      case "save-character":
+      case "level-up-character": {
+        const advancement = intent === "level-up-character" ? readCharacterForm(form, "advancement") : undefined;
+        const saved = await saveCharacter(readCharacterForm(form), advancement);
         return json<ActionResult>({
           ok: true,
-          intent: "save-character",
+          intent,
           characterId: saved.id,
-          message: "Персонаж сохранён.",
+          message: intent === "level-up-character" ? "Уровень персонажа повышен." : "Персонаж сохранён.",
         });
       }
       case "load-config": {
@@ -648,6 +663,7 @@ export default function Workbench() {
     roundingMode,
     roundingOverride,
     traits,
+    levels,
     bonuses,
     classes,
     races,
@@ -656,17 +672,26 @@ export default function Workbench() {
     inventoryConfig,
   } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
+  const { search } = useLocation();
   const save = useFetcher<typeof action>();
   const [modal, setModal] = useState<"settings" | "character" | null>(null);
+  const [libraryOperation, setLibraryOperation] = useState<CharacterLibraryOperation | null>(null);
   const [drafts, setDrafts] = useState(() => new Map<string, Character>());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [advancement, setAdvancement] = useState<{ base: Character; reward: ConfigLevel } | null>(null);
+  const [levelUpError, setLevelUpError] = useState<string | null>(null);
   const submitted = useRef<Character | null>(null);
   const draft = character && (drafts.get(character.id) ?? character);
   const saving = save.state !== "idle";
+  const levelUp = advancement?.base.id === draft?.id ? advancement : null;
+  const editing = !!draft && (editingId === draft.id || !!levelUp);
+  const nextLevel = draft && nextLevelReward(levels, draft.level);
   const dirty = character && draft !== character;
   const hasDrafts = drafts.size > 0;
   const saveError =
     !saving &&
     save.data?.ok === false &&
+    save.data.intent !== "level-up-character" &&
     character?.id === submitted.current?.id
       ? save.data.message
       : null;
@@ -686,7 +711,12 @@ export default function Workbench() {
 
   useEffect(() => {
     const lastSubmitted = submitted.current;
-    if (saving || !save.data?.ok || !lastSubmitted) return;
+    if (saving || !save.data || !lastSubmitted) return;
+    if (!save.data.ok) {
+      if (save.data.intent === "level-up-character") setLevelUpError(save.data.message);
+      return;
+    }
+    if (save.data.intent === "level-up-character") setAdvancement(null);
     submitted.current = null;
     setDrafts((previous) => {
       if (previous.get(lastSubmitted.id) !== lastSubmitted) return previous;
@@ -704,8 +734,40 @@ export default function Workbench() {
     [navigate]
   );
 
+  const finishLibraryOperation = useCallback((operation: CharacterLibraryOperation, id: string) => {
+    setLibraryOperation(null);
+    if (operation.kind === "delete") {
+      setDrafts((previous) => {
+        if (!previous.has(id)) return previous;
+        const next = new Map(previous);
+        next.delete(id);
+        return next;
+      });
+      setEditingId((current) => current === id ? null : current);
+      if (new URLSearchParams(search).get("character") === id) navigate("/", { replace: true });
+    } else {
+      setEditingId(null);
+      navigate(characterUrl(id));
+    }
+  }, [navigate, search]);
+
   function editCharacter(next: Character) {
     setDrafts((previous) => new Map(previous).set(next.id, next));
+  }
+
+  function editSheetCharacter(next: Character) {
+    if (editing) editCharacter(next);
+  }
+
+  function submitLevelUp(choices: LevelUpChoices) {
+    if (!levelUp || saving) return;
+    setLevelUpError(null);
+    submitted.current = levelUp.base;
+    save.submit({
+      intent: "level-up-character",
+      character: JSON.stringify(levelUp.base),
+      advancement: JSON.stringify(choices),
+    }, { method: "post" });
   }
 
   function submitCharacter() {
@@ -765,15 +827,16 @@ export default function Workbench() {
         <div className="workbench-library">
           <div className="workbench-library-header">
             <h2>Персонажи</h2>
-            <button
-              type="button"
-              className="workbench-add"
-              aria-label="Новый персонаж"
-              title="Новый персонаж"
-              onClick={() => setModal("character")}
-            >
-              <Plus size={18} />
-            </button>
+            <Group gap={4} wrap="nowrap">
+              <button type="button" className="workbench-add" aria-label="Импорт персонажа" title="Импорт персонажа"
+                onClick={() => setLibraryOperation({ kind: "import" })}>
+                <Upload size={17} />
+              </button>
+              <button type="button" className="workbench-add" aria-label="Новый персонаж" title="Новый персонаж"
+                onClick={() => setModal("character")}>
+                <Plus size={18} />
+              </button>
+            </Group>
           </div>
           <nav className="workbench-character-list" aria-label="Персонажи">
             {characters.map((entry) => (
@@ -783,6 +846,9 @@ export default function Workbench() {
                 className="workbench-character-link"
                 aria-current={entry.id === character?.id ? "page" : undefined}
                 preventScrollReset
+                onClick={() => {
+                  if (entry.id !== character?.id) setEditingId(null);
+                }}
               >
                 <span
                   className="workbench-character-initial"
@@ -841,6 +907,42 @@ export default function Workbench() {
           {draft && rules ? (
             <>
               <header className="workbench-hero workbench-hero-combat">
+                <Group className="workbench-sheet-actions" justify="flex-end" gap="xs">
+                  <Button type="button" size="compact-sm" variant="subtle" disabled={saving || !nextLevel}
+                    leftSection={<ArrowUp size={16} />} onClick={() => {
+                      if (!nextLevel) return;
+                      setLevelUpError(null);
+                      setAdvancement({ base: draft, reward: nextLevel });
+                    }}>
+                    Повысить уровень
+                  </Button>
+                  <Button type="button" size="compact-sm" variant={editing ? "filled" : "light"}
+                    aria-pressed={editing} disabled={saving} leftSection={<Pencil size={15} />}
+                    onClick={() => setEditingId(editing ? null : draft.id)}>
+                    Режим редактирования
+                  </Button>
+                  <Menu position="bottom-end" shadow="md" withinPortal>
+                    <Menu.Target>
+                      <Button type="button" size="compact-sm" variant="subtle" disabled={saving}
+                        aria-label="Действия с персонажем" title="Действия с персонажем">
+                        <Ellipsis size={18} />
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Item component="a" href={`/character-export/${encodeURIComponent(draft.id)}`}
+                        download leftSection={<Download size={16} />}>
+                        {dirty ? "Экспорт сохранённой версии в ZIP" : "Экспорт в ZIP"}
+                      </Menu.Item>
+                      <Menu.Item leftSection={<Copy size={16} />} onClick={() => setLibraryOperation({
+                        kind: "duplicate", id: draft.id, name: displayName, dirty: !!dirty,
+                      })}>Дублировать персонажа</Menu.Item>
+                      <Menu.Divider />
+                      <Menu.Item color="red" leftSection={<Trash2 size={16} />} onClick={() => setLibraryOperation({
+                        kind: "delete", id: draft.id, name: displayName, dirty: !!dirty,
+                      })}>Удалить персонажа</Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                </Group>
                 <CharacterPortrait
                   key={draft.id}
                   avatar={draft.avatar}
@@ -931,12 +1033,14 @@ export default function Workbench() {
           ) : (
             <section className="workbench-hero workbench-hero-empty">
               <h1>Персонажи</h1>
-              <Button
-                onClick={() => setModal("character")}
-                leftSection={<Plus size={17} />}
-              >
-                Новый персонаж
-              </Button>
+              <Group gap="xs">
+                <Button onClick={() => setModal("character")} leftSection={<Plus size={17} />}>
+                  Новый персонаж
+                </Button>
+                <Button variant="light" onClick={() => setLibraryOperation({ kind: "import" })} leftSection={<Upload size={17} />}>
+                  Импорт персонажа
+                </Button>
+              </Group>
             </section>
           )}
 
@@ -976,6 +1080,8 @@ export default function Workbench() {
                     character={draft}
                     scores={rules.scores}
                     onChange={editCharacter}
+                    onEdit={editSheetCharacter}
+                    editing={editing}
                     classes={classes}
                     races={races}
                     roundingMode={roundingMode}
@@ -998,9 +1104,10 @@ export default function Workbench() {
                     catalog={traits}
                     character={draft}
                     scores={rules.scores}
-                    onChange={editCharacter}
+                    onChange={editing ? editSheetCharacter : undefined}
                     classes={classes}
                     races={races}
+                    levels={levels}
                   />
                 </Tabs.Panel>
                 <Tabs.Panel value="magic">
@@ -1028,6 +1135,12 @@ export default function Workbench() {
         </main>
       </div>
 
+      {libraryOperation && <CharacterLibraryModal operation={libraryOperation}
+        onClose={() => setLibraryOperation(null)} onComplete={finishLibraryOperation} />}
+      {levelUp && <LevelUpModal key={levelUp.base.id} base={levelUp.base} reward={levelUp.reward}
+        levels={levels} classes={classes} races={races} bonuses={bonuses} catalog={traits}
+        inventoryConfig={inventoryConfig} roundingMode={roundingMode}
+        saving={saving} error={levelUpError} onClose={() => setAdvancement(null)} onConfirm={submitLevelUp} />}
       {modal === "character" ? (
         <NewCharacterModal
           configs={configs}

@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Badge,
   UnstyledButton,
   Button,
@@ -9,7 +10,6 @@ import {
   NumberInput,
   Paper,
   Progress,
-  Select,
   SimpleGrid,
   Stack,
   Table,
@@ -18,17 +18,19 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { Package, Plus, Scale, Shield } from "lucide-react";
+import { Copy, Package, Plus, Scale, Shield, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "../math";
+import { copyEntryLabel } from "../entry-copy";
 import { getArmorTypeBuffs, getItemBuffs } from "../item-buffs";
 import { calculateItemStats } from "../item-stats";
 import {
   createInventoryItem, getInventoryCategory, getInventoryFieldValue, inventoryCategoryId, setInventoryFieldValue,
-  type InventoryConfig, type InventoryField, type InventoryFieldKey, type InventoryFieldValue,
+  type InventoryConfig, type InventoryField, type InventoryFieldKey, type InventoryFieldValue, type InventoryTemplate,
 } from "../inventory-config";
 import { calculateWalletWeight, type Character, type InventoryItem } from "../model";
 import { createItemBuffDraft, InventoryBuffEditor, InventoryBuffList, readDraftBuffs } from "./InventoryBuffs";
+import { ItemTemplatePicker } from "./ItemTemplatePicker";
 import { MarkdownPreview } from "./MarkdownPreview";
 import "./sheet.css";
 
@@ -44,7 +46,6 @@ type InventoryProps = {
 const numberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
 
 const combatFields = ["slashing", "piercing", "bludgeoning", "armorClass", "severity", "cooldown"] as const;
-const customTemplate = "custom:";
 
 function readFieldNumber(value: InventoryFieldValue, field: Extract<InventoryField, { type: "number" }>) {
   const number = typeof value === "string" && value.trim() ? Number(value.replace(",", ".")) : value;
@@ -70,6 +71,8 @@ export function ItemEditor({
   onRemove: () => void;
   inline?: boolean;
 }) {
+  const [hasDraft, setHasDraft] = useState(!isNew || !config.templates.length);
+  const [browsingTemplates, setBrowsingTemplates] = useState(isNew && config.templates.length > 0);
   const [base, setBase] = useState(item);
   const [categoryId, setCategoryId] = useState(() => inventoryCategoryId(item.category));
   const [values, setValues] = useState<Partial<Record<InventoryFieldKey, InventoryFieldValue>>>({});
@@ -83,16 +86,6 @@ export function ItemEditor({
   if (!categoryOptions.some(({ value }) => value === categoryId)) {
     categoryOptions.push({ value: categoryId, label: category.label });
   }
-  const templatesByCategory = new Map<string, { value: string; label: string }[]>();
-  if (isNew) {
-    for (const { id, item } of config.templates) {
-      const label = getInventoryCategory(config, item.category).label;
-      const options = templatesByCategory.get(label) ?? [];
-      options.push({ value: id, label: item.name });
-      templatesByCategory.set(label, options);
-    }
-  }
-
   function getValue(key: InventoryFieldKey) {
     return values[key] ?? getInventoryFieldValue(base, config, key);
   }
@@ -102,8 +95,7 @@ export function ItemEditor({
     setError("");
   }
 
-  function chooseTemplate(id: string | null) {
-    const selected = config.templates.find((entry) => entry.id === id);
+  function chooseTemplate(selected?: InventoryTemplate) {
     const next = createInventoryItem(item.id, config, selected?.item.category ?? categoryId, selected);
     setBase(next);
     setCategoryId(next.category);
@@ -111,6 +103,8 @@ export function ItemEditor({
     setBuffs(getItemBuffs(next, config).map(createItemBuffDraft));
     setError("");
     setPreview(false);
+    setHasDraft(true);
+    setBrowsingTemplates(false);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -221,16 +215,10 @@ export function ItemEditor({
     <form onSubmit={handleSubmit}>
       <Stack gap="md">
         {isNew && config.templates.length > 0 && (
-          <Select
-            label="Шаблон предмета"
-            data={[{ value: customTemplate, label: "Свой предмет" },
-              ...Array.from(templatesByCategory, ([group, items]) => ({ group, items }))]}
-            value={sameCategory ? base.templateId ?? customTemplate : customTemplate}
-            onChange={chooseTemplate}
-            searchable
-            allowDeselect={false}
-            nothingFoundMessage="Шаблоны не найдены"
-          />
+          <Group justify="space-between" gap="xs">
+            <Text size="sm" c="dimmed">{sameCategory && base.templateId ? `Шаблон: ${base.name}` : "Свой предмет"}</Text>
+            <Button type="button" variant="light" size="compact-sm" onClick={() => setBrowsingTemplates(true)}>Выбрать шаблон</Button>
+          </Group>
         )}
         <NativeSelect
           label="Категория"
@@ -271,19 +259,29 @@ export function ItemEditor({
       </Stack>
     </form>
   );
-  if (inline) return form;
+  const content = browsingTemplates
+    ? <ItemTemplatePicker config={config} hasDraft={hasDraft} onPick={chooseTemplate}
+        onBack={() => setBrowsingTemplates(false)} onClose={onClose} />
+    : form;
+  if (inline) return content;
   return (
     <Modal opened onClose={onClose} title={isNew ? "Добавление предмета" : "Редактирование предмета"} size="lg" centered>
-      {form}
+      {content}
     </Modal>
   );
+}
+
+export function duplicateInventoryItem(item: InventoryItem): InventoryItem {
+  return { ...structuredClone(item), id: crypto.randomUUID(), name: copyEntryLabel(item.name), equipped: false };
 }
 
 export function Inventory({ character, config, carryCapacity: capacity, onChange, roundingMode, strength }: InventoryProps) {
   const [editor, setEditor] = useState<{ item: InventoryItem; isNew: boolean } | null>(null);
   const [descriptionId, setDescriptionId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const quality = config.fields.quality;
   const describedItem = character.inventory.find(({ id }) => id === descriptionId);
+  const removingItem = character.inventory.find(({ id }) => id === removingId);
   const totalWeight = character.inventory.reduce((sum, item) => {
     const itemWeight = Multiply(item.weight, item.quantity, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
     return Add(sum, itemWeight, DEFAULT_ROUNDING_MODE, CALCULATION_PRECISION);
@@ -300,6 +298,11 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
       ? [...character.inventory, updated]
       : character.inventory.map((item) => item.id === updated.id ? updated : item);
     onChange({ ...character, inventory });
+  }
+
+  function removeItem(id: string) {
+    onChange({ ...character, inventory: character.inventory.filter((item) => item.id !== id) });
+    setRemovingId(null);
   }
 
   return (
@@ -370,10 +373,24 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
                     return (
                       <Table.Tr key={item.id}>
                         <Table.Th scope="row" className="inventory-cell-item">
-                          <UnstyledButton className="inventory-item-name" onClick={() => setDescriptionId(item.id)}>
-                            {item.name}
-                          </UnstyledButton>
-                          {category.fields.includes("quality") && <Text className="sheet-muted" size="xs">{qualityLabel || item.quality}</Text>}
+                          <Group wrap="nowrap" gap="xs" justify="space-between">
+                            <div>
+                              <UnstyledButton className="inventory-item-name" onClick={() => setDescriptionId(item.id)}>
+                                {item.name}
+                              </UnstyledButton>
+                              {category.fields.includes("quality") && <Text className="sheet-muted" size="xs">{qualityLabel || item.quality}</Text>}
+                            </div>
+                            <Group wrap="nowrap" gap={4}>
+                              <ActionIcon type="button" variant="subtle" color="violet.3" aria-label={`Дублировать предмет «${item.name}»`}
+                                title="Дублировать предмет" onClick={() => updateItem(duplicateInventoryItem(item), true)}>
+                                <Copy size={16} aria-hidden="true" />
+                              </ActionIcon>
+                              <ActionIcon type="button" variant="subtle" color="red.4" aria-label={`Удалить предмет «${item.name}»`}
+                                title="Удалить предмет" onClick={() => setRemovingId(item.id)}>
+                                <Trash2 size={16} aria-hidden="true" />
+                              </ActionIcon>
+                            </Group>
+                          </Group>
                         </Table.Th>
                         <Table.Td><Badge variant="light" size="sm" color="violet.3">{category.label}</Badge></Table.Td>
                         <Table.Td className="inventory-cell-number">{numberFormat.format(item.quantity)}</Table.Td>
@@ -431,6 +448,18 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
         </Modal>
       )}
 
+      {removingItem && (
+        <Modal opened onClose={() => setRemovingId(null)} title="Удалить предмет" centered>
+          <Stack>
+            <Text>Удалить из инвентаря предмет «{removingItem.name}»?</Text>
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setRemovingId(null)}>Отмена</Button>
+              <Button color="red" onClick={() => removeItem(removingItem.id)}>Удалить предмет</Button>
+            </Group>
+          </Stack>
+        </Modal>
+      )}
+
       {editor && (
         <ItemEditor
           item={editor.item}
@@ -442,7 +471,7 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
             setEditor(null);
           }}
           onRemove={() => {
-            onChange({ ...character, inventory: character.inventory.filter((item) => item.id !== editor.item.id) });
+            removeItem(editor.item.id);
             setEditor(null);
           }}
         />

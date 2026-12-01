@@ -1,15 +1,16 @@
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { MAX_AVATAR_BYTES, readAvatarDataUrl } from "./avatar";
+import { dirname, extname, join, resolve } from "node:path";
+import { avatarMimeType, MAX_AVATAR_BYTES, readAvatarDataUrl } from "./avatar";
 import { calculateCharacterRules } from "./character-rules";
-import { findConfigIdentity, getConfigFileName, type ConfigSummary } from "./config";
+import { findConfigIdentity, getConfigFileName, type ConfigIdentity, type ConfigSummary } from "./config";
 import { collectConfigFiles, MAX_CONFIG_BYTES, parseConfig, type ConfigFiles, type LoadedConfig } from "./config.server";
-import { canStartWithQuality, validateCreation } from "./creation";
+import { canStartWithQuality, validateCreation, validateCreationDevelopment } from "./creation";
 import { fetchGitHubConfig } from "./github-config.server";
 import {
   DEFAULT_INVENTORY_CONFIG, INVENTORY_FIELDS, inventoryCategoryId, type InventoryConfig, type InventoryFieldKey,
 } from "./inventory-config";
+import { nextLevelReward, validateLevelUpChoices } from "./level-up";
 import { getItemBuffs } from "./item-buffs";
 import { itemBuffMatchesDefinition, readItemBuffs } from "./item-buffs.server";
 import { isRecord, parseJson, StorageError } from "./storage-json.server";
@@ -47,16 +48,27 @@ const settingsFile = join(dataDirectory, "settings.json");
 const skills = SKILL_GROUPS.flatMap(({ skills }) => [...skills]);
 const legacyCombatFields = ["attack", "actions", "counter_actions", "kd", "helmet_kd"] as const;
 const githubSourceFilename = ".github-source.json";
-const configOperations = new Map<string, Promise<void>>();
+const avatarExtensions = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+} as const;
+const storedAvatarName = /^avatar-[a-f0-9]{64}\.(?:png|jpg|svg|gif|webp)$/;
+const portableAvatarName = /^avatar\.(?:png|jpg|jpeg|svg|gif|webp)$/;
+
+type CharacterAvatarFile = { name: string; bytes: Buffer };
+const pendingWrites = new Map<string, Promise<void>>();
 
 type StoredGitHubSource = { url: string; snapshot: string };
 
-function withConfigAccess<T>(id: string, operation: () => Promise<T>): Promise<T> {
-  const result = (configOperations.get(id) ?? Promise.resolve()).then(operation);
+function withStorageAccess<T>(id: string, operation: () => Promise<T>): Promise<T> {
+  const result = (pendingWrites.get(id) ?? Promise.resolve()).then(operation);
   const finished = result.then(() => {}, () => {});
-  configOperations.set(id, finished);
+  pendingWrites.set(id, finished);
   return result.finally(() => {
-    if (configOperations.get(id) === finished) configOperations.delete(id);
+    if (pendingWrites.get(id) === finished) pendingWrites.delete(id);
   });
 }
 
@@ -246,6 +258,17 @@ function readCharacter(value: unknown): Character {
   const traitIds = value.traitIds ?? [];
   if (!Array.isArray(traitIds) || traitIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 100)
     || new Set(traitIds).size !== traitIds.length) throw new StorageError("Идентификаторы черт должны быть допустимыми и уникальными.");
+  const development = value.classDevelopment;
+  if (development !== undefined && !Array.isArray(development)) {
+    throw new StorageError("Некорректный путь развития класса.");
+  }
+  const classDevelopment = development?.map((entry: unknown) => {
+    if (!isRecord(entry)) throw new StorageError("Некорректный ранг развития класса.");
+    return {
+      branchId: readText(entry.branchId, "Ветвь развития", 200, true),
+      rank: readNumber(entry.rank, "Ранг развития", 0, Number.MAX_SAFE_INTEGER),
+    };
+  });
   const avatar = readAvatarDataUrl(value.avatar);
   if (value.avatar != null && !avatar) {
     throw new StorageError(`Аватар должен быть изображением PNG, JPEG, SVG, GIF или WebP размером до ${MAX_AVATAR_BYTES / 1024 / 1024} МиБ.`);
@@ -253,6 +276,7 @@ function readCharacter(value: unknown): Character {
   return {
     backstoryId: value.backstoryId == null ? null : readText(value.backstoryId, "Идентификатор происхождения", 100, true),
     traitIds,
+    ...(classDevelopment?.length ? { classDevelopment } : {}),
     id: value.id,
     ...(value.configId === undefined ? {} : { configId: value.configId }),
     name: readText(value.name, "Имя персонажа", 100, true),
@@ -322,7 +346,7 @@ async function findDataFile(directory: string, id: string, name: string) {
   return { path, size: entry.size };
 }
 
-async function writeAtomically(path: string, content: string): Promise<void> {
+async function writeAtomically(path: string, content: string | Buffer): Promise<void> {
   const temporaryPath = join(dirname(path), `.write-${randomUUID()}.tmp`);
   try {
     await writeFile(temporaryPath, content, { encoding: "utf8", flag: "wx" });
@@ -337,24 +361,66 @@ function jsonText(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-async function createDataFile(directory: string, id: string, filename: string, contents: string) {
-  await mkdir(directory, { recursive: true });
-  if (!(await findPath(directory))?.isDirectory()) {
+function decodeCharacterAvatar(avatar: Character["avatar"]): CharacterAvatarFile | undefined {
+  if (!avatar) return undefined;
+  const separator = avatar.indexOf(",");
+  const mime = avatar.slice(5, avatar.indexOf(";")) as keyof typeof avatarExtensions;
+  return { name: `avatar.${avatarExtensions[mime]}`, bytes: Buffer.from(avatar.slice(separator + 1), "base64") };
+}
+
+function encodeCharacterAvatar({ name, bytes }: CharacterAvatarFile): string {
+  const mime = avatarMimeType(name);
+  if (!mime || bytes.length > MAX_AVATAR_BYTES) throw new StorageError("Файл аватара персонажа недопустим.");
+  const avatar = readAvatarDataUrl(`data:${mime};base64,${bytes.toString("base64")}`);
+  if (!avatar) throw new StorageError("Файл аватара персонажа не является поддерживаемым изображением.");
+  return avatar;
+}
+
+function legacyCombatData(stored: unknown): Record<string, unknown> {
+  return isRecord(stored)
+    ? Object.fromEntries(legacyCombatFields.filter((key) => Object.hasOwn(stored, key)).map((key) => [key, stored[key]]))
+    : {};
+}
+
+async function writeCharacterFile(path: string, character: Character, stored?: unknown) {
+  const folder = dirname(path);
+  const avatar = decodeCharacterAvatar(character.avatar);
+  const previous = isRecord(stored) && typeof stored.avatarFile === "string" && storedAvatarName.test(stored.avatarFile)
+    ? stored.avatarFile
+    : undefined;
+  const next = avatar ? `avatar-${createHash("sha256").update(avatar.bytes).digest("hex")}${extname(avatar.name)}` : undefined;
+  const document = { ...characterData(character), ...legacyCombatData(stored), ...(next ? { avatarFile: next } : {}) };
+  // Publish the image first so the saved document always points to a complete file.
+  if (avatar && next && next !== previous) await writeAtomically(join(folder, next), avatar.bytes);
+  try {
+    await writeAtomically(path, jsonText(document));
+  } catch (error) {
+    if (next && next !== previous) await rm(join(folder, next), { force: true }).catch(() => undefined);
+    throw error;
+  }
+  if (previous && previous !== next) {
+    await rm(join(folder, previous), { force: true }).catch(() => undefined);
+  }
+}
+
+async function createCharacterRecord(character: Character, stored?: unknown) {
+  await mkdir(charactersDirectory, { recursive: true });
+  if (!(await findPath(charactersDirectory))?.isDirectory()) {
     throw new StorageError("Для хранения данных приложения нужны обычные папки.", 409);
   }
-  const folder = join(directory, id);
+  const folder = join(charactersDirectory, character.id);
   try {
     await mkdir(folder);
   } catch (error) {
     if (getErrorCode(error) === "EEXIST") {
-      throw new StorageError(`Папка «${id}» уже существует.`, 409);
+      throw new StorageError(`Папка «${character.id}» уже существует.`, 409);
     }
     throw error;
   }
   try {
-    await writeAtomically(join(folder, filename), contents);
+    await writeCharacterFile(join(folder, "main.json"), character, stored);
   } catch (error) {
-    await rmdir(folder);
+    await rm(folder, { recursive: true, force: true }).catch(() => undefined);
     throw error;
   }
 }
@@ -378,23 +444,99 @@ export async function getVersion(): Promise<string> {
   return (await readFile(join(appDirectory, "version.txt"), "utf8")).trim();
 }
 
-async function readCharacterFile(path: string, id: string) {
+async function readCharacterFile(path: string, id: string, includeAvatar = true) {
   const stored = parseJson(await readFile(path, "utf8"), "main.json");
   const character = readCharacter(stored);
   if (character.id !== id) {
     throw new StorageError("Идентификатор персонажа должен совпадать с именем его папки.");
   }
+  if (includeAvatar && isRecord(stored) && stored.avatarFile !== undefined) {
+    const name = stored.avatarFile;
+    if (typeof name !== "string" || !storedAvatarName.test(name)) {
+      throw new StorageError("Некорректное имя файла аватара персонажа.");
+    }
+    const avatar = await findDataFile(charactersDirectory, id, name);
+    if (avatar.size > MAX_AVATAR_BYTES) throw new StorageError("Файл аватара персонажа слишком велик.");
+    character.avatar = encodeCharacterAvatar({ name, bytes: await readFile(avatar.path) });
+  }
   return { character, stored };
 }
 
-export async function loadCharacter(id: string): Promise<Character> {
+function hasLegacyClassDevelopment(character: Character, stored: unknown): boolean {
+  return !!character.classDevelopment?.length && isRecord(stored) && stored.classDevelopmentRankBase !== 1;
+}
+
+function restoreLegacyClassDevelopment(character: Character, classes: readonly ConfigIdentity[]) {
+  const branches = findConfigIdentity(classes, character.characterClass)?.branches;
+  character.classDevelopment = character.classDevelopment?.map((entry) => ({
+    ...entry,
+    rank: entry.rank + (branches?.find(({ id }) => id === entry.branchId)?.legacyRankOffset ?? 0),
+  }));
+}
+
+async function resolveCharacterConfig(character: Character, configs?: readonly ConfigSummary[]) {
+  const available = configs ?? await listConfigs();
+  const selected = available.find(({ id }) => id === character.configId) ?? await getSelectedConfig(available);
+  return selected ? loadConfig(selected.id) : null;
+}
+
+function characterData({ avatar: _avatar, ...character }: Character) {
+  return { ...character, ...(character.classDevelopment?.length ? { classDevelopmentRankBase: 1 } : {}) };
+}
+
+async function loadCharacterRecord(id: string, configs?: readonly ConfigSummary[]) {
   const { path } = await findDataFile(charactersDirectory, id, "main.json");
-  return (await readCharacterFile(path, id)).character;
+  const { character, stored } = await readCharacterFile(path, id);
+  if (hasLegacyClassDevelopment(character, stored)) {
+    const config = await resolveCharacterConfig(character, configs);
+    restoreLegacyClassDevelopment(character, config?.classes ?? []);
+  }
+  return { character, stored };
+}
+
+export function loadCharacter(id: string, configs?: readonly ConfigSummary[]): Promise<Character> {
+  return withStorageAccess(`character:${id.toLowerCase()}`, async () => (await loadCharacterRecord(id, configs)).character);
+}
+
+export function loadCharacterPortable(id: string): Promise<{ document: Record<string, unknown>; avatar?: CharacterAvatarFile }> {
+  return withStorageAccess(`character:${id.toLowerCase()}`, async () => {
+    const { character, stored } = await loadCharacterRecord(id);
+    const avatar = decodeCharacterAvatar(character.avatar);
+    const document = { ...characterData(character), ...legacyCombatData(stored), ...(avatar ? { avatarFile: avatar.name } : {}) };
+    return { document, avatar };
+  });
+}
+
+export async function importCharacterPortable(document: unknown, avatar?: CharacterAvatarFile): Promise<Character> {
+  if (!isRecord(document)) throw new StorageError("Архив не содержит данных персонажа.");
+  if (avatar && (!portableAvatarName.test(avatar.name) || document.avatar != null
+    || (document.avatarFile !== undefined && document.avatarFile !== avatar.name))) {
+    throw new StorageError("Аватар в архиве не соответствует данным персонажа.");
+  }
+  if (!avatar && document.avatarFile !== undefined) throw new StorageError("В архиве отсутствует файл аватара персонажа.");
+
+  const character = readCharacter({ ...document, id: randomUUID(), ...(avatar ? { avatar: encodeCharacterAvatar(avatar) } : {}) });
+  if (hasLegacyClassDevelopment(character, document)) {
+    const config = await resolveCharacterConfig(character);
+    restoreLegacyClassDevelopment(character, config?.classes ?? []);
+  }
+  await createCharacterRecord(character, document);
+  return character;
+}
+
+export function deleteCharacter(id: string): Promise<void> {
+  return withStorageAccess(`character:${id.toLowerCase()}`, async () => {
+    const { path } = await findDataFile(charactersDirectory, id, "main.json");
+    const retiredFolder = join(charactersDirectory, `.deleted-${randomUUID()}`);
+    await rename(dirname(path), retiredFolder);
+    await rm(retiredFolder, { recursive: true, force: true });
+  });
 }
 
 export async function listCharacters(): Promise<Pick<Character, "id" | "name">[]> {
   const characters = await listValidRecords(charactersDirectory, async (id) => {
-    const { name } = await loadCharacter(id);
+    const { path } = await findDataFile(charactersDirectory, id, "main.json");
+    const { character: { name } } = await readCharacterFile(path, id, false);
     return { id, name };
   });
   return characters.sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
@@ -419,8 +561,12 @@ export async function createCharacter(name: string): Promise<Character> {
     spells: [],
     activeSpellIds: [],
   };
-  await createDataFile(charactersDirectory, character.id, "main.json", jsonText(character));
+  await createCharacterRecord(character);
   return character;
+}
+
+function inventoryCopyKey({ id: _id, name: _name, equipped: _equipped, ...details }: InventoryItem): string {
+  return JSON.stringify(details);
 }
 
 function validateInventoryBuffs(item: InventoryItem, config: InventoryConfig, previous?: InventoryItem) {
@@ -448,6 +594,7 @@ export async function createCharacterFromDraft(configId: string, value: unknown)
     avatar: value.avatar,
     ancestry: value.ancestry ?? "",
     characterClass: value.characterClass ?? "",
+    classDevelopment: value.classDevelopment,
     level: value.level,
     health: 0,
     attributes: value.attributes,
@@ -482,28 +629,81 @@ export async function createCharacterFromDraft(configId: string, value: unknown)
   character.ancestry = race?.name ?? character.ancestry;
   character.characterClass = characterClass?.name ?? character.characterClass;
   character.health = calculateCharacterRules(character, race, characterClass, config.bonuses, roundingMode, config.inventory).maxHealth;
-  await createDataFile(charactersDirectory, character.id, "main.json", jsonText(character));
+  await createCharacterRecord(character);
   return character;
 }
 
-export async function saveCharacter(value: unknown): Promise<Character> {
-  const character = readCharacter(value);
-  const { path } = await findDataFile(charactersDirectory, character.id, "main.json");
-  const { character: previous, stored } = await readCharacterFile(path, character.id);
-  if (isRecord(value) && value.wallet === undefined) character.wallet = previous.wallet;
-  if (character.avatar === undefined) character.avatar = previous.avatar;
-  character.configId = previous.configId;
-  const addedTraits = character.traitIds.filter((id) => !previous.traitIds.includes(id));
-  const changedBackstory = character.backstoryId !== null && character.backstoryId !== previous.backstoryId;
+export function saveCharacter(value: unknown, advancement?: unknown): Promise<Character> {
+  const base = readCharacter(value);
+  return withStorageAccess(`character:${base.id.toLowerCase()}`, () => saveCharacterDraft(base, value, advancement));
+}
+
+async function saveCharacterDraft(base: Character, value: unknown, advancement: unknown): Promise<Character> {
+  const { path } = await findDataFile(charactersDirectory, base.id, "main.json");
+  const { character: previous, stored } = await readCharacterFile(path, base.id);
+  if (base.level !== previous.level) throw new StorageError("Уровень персонажа уже изменился. Обновите лист персонажа.", 409);
+
+  const isLevelUp = advancement !== undefined;
+  const legacyDevelopment = hasLegacyClassDevelopment(previous, stored);
+  const usesDevelopment = !!base.classDevelopment?.length || !!previous.classDevelopment?.length;
+  const changedBackstory = base.backstoryId !== null && base.backstoryId !== previous.backstoryId;
   const previousItems = new Map(previous.inventory.map((item) => [item.id, item]));
-  const changedCategories = new Set(character.inventory.filter(({ id, category }) => previousItems.get(id)?.category !== category)
+  const insertedItems = base.inventory.filter(({ id }) => !previousItems.has(id));
+  if (insertedItems.length > 0) {
+    // Copies of saved items retain their legacy categories and modifiers.
+    const sources = new Map(previous.inventory.map((item) => [inventoryCopyKey(item), item]));
+    for (const item of insertedItems) {
+      const source = sources.get(inventoryCopyKey(item));
+      if (source) previousItems.set(item.id, source);
+    }
+  }
+  const changedCategories = new Set(base.inventory.filter(({ id, category }) => previousItems.get(id)?.category !== category)
     .map(({ category }) => category));
-  const changedBuffedItems = character.inventory.filter((item) => item.buffs?.length
+  const changedBuffedItems = base.inventory.filter((item) => item.buffs?.length
     && JSON.stringify(item.buffs) !== JSON.stringify(previousItems.get(item.id)?.buffs));
+  const config = isLevelUp || usesDevelopment || base.activeSpellIds.length || changedBackstory
+      || changedCategories.size || changedBuffedItems.length || base.traitIds.some((id) => !previous.traitIds.includes(id))
+    ? await resolveCharacterConfig(previous)
+    : null;
+  if (legacyDevelopment) restoreLegacyClassDevelopment(previous, config?.classes ?? []);
+  if (isRecord(value) && value.wallet === undefined) base.wallet = previous.wallet;
+  if (base.avatar === undefined) base.avatar = previous.avatar;
+  base.configId = previous.configId;
+  const characterClass = findConfigIdentity(config?.classes ?? [], base.characterClass);
+  const previousClass = findConfigIdentity(config?.classes ?? [], previous.characterClass);
+  const sameClass = characterClass && previousClass ? characterClass.id === previousClass.id : base.characterClass === previous.characterClass;
+  if (isRecord(value) && value.classDevelopment === undefined && sameClass) base.classDevelopment = previous.classDevelopment;
+
+  const levels = config?.levels ?? [];
+  const catalog = config?.traits ?? [];
+  const roundingOverride = await getRoundingMode();
+  const roundingMode = roundingOverride ?? config?.roundingMode ?? DEFAULT_ROUNDING_MODE;
+  let character = base;
+  if (isLevelUp) {
+    if (!isRecord(advancement)) throw new StorageError("Заполните награды нового уровня.");
+    const reward = nextLevelReward(levels, previous.level);
+    if (!reward) throw new StorageError("Персонаж уже достиг максимального уровня.");
+    character = readCharacter({
+      ...base,
+      level: advancement.level,
+      attributes: advancement.attributes,
+      skills: advancement.skills ?? base.skills,
+      traitIds: advancement.traitIds,
+      classDevelopment: advancement.classDevelopment,
+    });
+    const error = validateLevelUpChoices(base, character, reward, catalog, roundingMode);
+    if (error) throw new StorageError(error);
+  }
+  const developmentChanged = !sameClass || JSON.stringify(previous.classDevelopment) !== JSON.stringify(character.classDevelopment);
+  if (developmentChanged) {
+    const error = validateCreationDevelopment(character, characterClass, levels, {
+      required: false,
+      previous: sameClass ? previous.classDevelopment : undefined,
+    });
+    if (error) throw new StorageError(error);
+  }
+  const addedTraits = character.traitIds.filter((id) => !previous.traitIds.includes(id));
   if (character.activeSpellIds.length > 0 || addedTraits.length || changedBackstory || changedCategories.size || changedBuffedItems.length) {
-    const [available, roundingOverride] = await Promise.all([listConfigs(), getRoundingMode()]);
-    const selected = available.find(({ id }) => id === character.configId) ?? await getSelectedConfig(available);
-    const config = selected ? await loadConfig(selected.id) : null;
     const inventoryConfig = config?.inventory ?? DEFAULT_INVENTORY_CONFIG;
     if (changedCategories.size) {
       const allowed = inventoryConfig.categories;
@@ -512,13 +712,12 @@ export async function saveCharacter(value: unknown): Promise<Character> {
       }
     }
     for (const item of changedBuffedItems) validateInventoryBuffs(item, inventoryConfig, previousItems.get(item.id));
-    const catalog = config?.traits ?? [];
     const rules = calculateCharacterRules(
       character,
       findConfigIdentity(config?.races ?? [], character.ancestry),
-      findConfigIdentity(config?.classes ?? [], character.characterClass),
+      characterClass,
       config?.bonuses ?? [],
-      roundingOverride ?? config?.roundingMode ?? DEFAULT_ROUNDING_MODE,
+      roundingMode,
       inventoryConfig,
     );
     if (changedBackstory && !catalog.some(({ id, category }) => id === character.backstoryId && category === "origin")) {
@@ -534,11 +733,7 @@ export async function saveCharacter(value: unknown): Promise<Character> {
     }
     character.activeSpellIds = character.activeSpellIds.slice(0, rules.spellSlots);
   }
-  // Preserve previously saved values for combat fields that are now derived.
-  const legacyCombat = isRecord(stored)
-    ? Object.fromEntries(legacyCombatFields.filter((key) => Object.hasOwn(stored, key)).map((key) => [key, stored[key]]))
-    : {};
-  await writeAtomically(path, jsonText({ ...character, ...legacyCombat }));
+  await writeCharacterFile(path, character, stored);
   return character;
 }
 
@@ -586,7 +781,7 @@ async function readConfigFiles(folder: string): Promise<ConfigFiles> {
 }
 
 export function loadConfig(id: string): Promise<LoadedConfig> {
-  return withConfigAccess(id.toLowerCase(), async () => {
+  return withStorageAccess(`config:${id.toLowerCase()}`, async () => {
     const folder = await findConfigFolder(id);
     const source = await readGitHubSource(folder);
     const files = await readConfigFiles(source ? join(folder, source.snapshot) : folder);
@@ -712,7 +907,7 @@ export async function downloadGitHubConfig(url: string): Promise<ConfigSummary> 
   const id = `${prefix}-${suffix}`;
   const files = collectConfigFiles(uploads);
   const { summary } = parseConfig(id, files);
-  return withConfigAccess(id, async () => {
+  return withStorageAccess(`config:${id}`, async () => {
     await mkdir(configsDirectory, { recursive: true });
     if (!(await findPath(configsDirectory))?.isDirectory()) {
       throw new StorageError("Для хранения данных приложения нужны обычные папки.", 409);
@@ -739,7 +934,7 @@ export async function downloadGitHubConfig(url: string): Promise<ConfigSummary> 
 }
 
 export function updateGitHubConfig(id: string): Promise<ConfigSummary> {
-  return withConfigAccess(id.toLowerCase(), async () => {
+  return withStorageAccess(`config:${id.toLowerCase()}`, async () => {
     const folder = await findConfigFolder(id);
     const source = await readGitHubSource(folder);
     if (!source) throw new StorageError("У этой конфигурации нет источника на GitHub.");

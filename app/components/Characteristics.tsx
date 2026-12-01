@@ -11,7 +11,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useState } from "react";
-import type { CharacterScores, ConfigIdentity } from "../config";
+import { findConfigIdentity, type CharacterScores, type ConfigIdentity } from "../config";
 import { CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Divide, Multiply, type RoundingMode } from "../math";
 import {
   ATTRIBUTE_MAX,
@@ -35,6 +35,8 @@ import "./sheet.css";
 type CharacterProps = {
   character: Character;
   onChange: (character: Character) => void;
+  onEdit: (character: Character) => void;
+  editing: boolean;
   classes: readonly ConfigIdentity[];
   races: readonly ConfigIdentity[];
   scores: CharacterScores;
@@ -149,7 +151,7 @@ export function CharacterWallet({ wallet, onChange, titleId = "wallet-title" }: 
   );
 }
 
-export function Characteristics({ character, onChange, classes, races, scores, roundingMode }: CharacterProps) {
+export function Characteristics({ character, onChange, onEdit, editing, classes, races, scores, roundingMode }: CharacterProps) {
   const wallet = character.wallet;
   return (
     <Stack gap="xl">
@@ -158,33 +160,43 @@ export function Characteristics({ character, onChange, classes, races, scores, r
           <Title className="sheet-title" order={2} id="sheet-details-title" mb="sm">
             Данные персонажа
           </Title>
-          <SimpleGrid type="container" cols={{ base: 1, "14rem": 2 }} spacing="sm">
+          {editing ? <SimpleGrid type="container" cols={{ base: 1, "14rem": 2 }} spacing="sm">
             <TextInput
               label="Имя"
               value={character.name}
               maxLength={100}
-              onChange={(event) => onChange({ ...character, name: event.currentTarget.value })}
-            />
-            <IntegerInput
-              label="Уровень"
-              min={1}
-              max={999}
-              value={character.level}
-              onChange={(level) => onChange({ ...character, level })}
+              onChange={(event) => onEdit({ ...character, name: event.currentTarget.value })}
             />
             <IdentityField
               label="Раса"
               value={character.ancestry}
               identities={races}
-              onChange={(ancestry) => onChange({ ...character, ancestry })}
+              onChange={(ancestry) => onEdit({ ...character, ancestry })}
             />
             <IdentityField
               label="Класс"
               value={character.characterClass}
               identities={classes}
-              onChange={(characterClass) => onChange({ ...character, characterClass })}
+              onChange={(characterClass) => {
+                const previousClass = findConfigIdentity(classes, character.characterClass);
+                const nextClass = findConfigIdentity(classes, characterClass);
+                const classDevelopment = previousClass && previousClass.id === nextClass?.id ? character.classDevelopment : [];
+                onEdit({ ...character, characterClass, classDevelopment });
+              }}
             />
-          </SimpleGrid>
+          </SimpleGrid> : <SimpleGrid component="dl" cols={2} m={0} spacing="xs">
+            {[
+              ["Имя", character.name],
+              ["Уровень", String(character.level)],
+              ["Раса", character.ancestry],
+              ["Класс", character.characterClass],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <Text component="dt" size="sm" c="dimmed">{label}</Text>
+                <Text component="dd" m={0}>{value || "—"}</Text>
+              </div>
+            ))}
+          </SimpleGrid>}
         </Paper>
         <CharacterWallet wallet={wallet} onChange={(wallet) => onChange({ ...character, wallet })} />
       </SimpleGrid>
@@ -205,14 +217,14 @@ export function Characteristics({ character, onChange, classes, races, scores, r
                   {score.base !== score.value && <Text size="xs" c="violet.3">Итого: {score.value}</Text>}
                   <Group className="sheet-score-values" justify="space-between" align="end" gap="xs" wrap="nowrap">
                     <div>
-                      <IntegerInput
+                      {editing ? <IntegerInput
                         label={`${label} — базовое значение`}
                         value={score.base}
                         min={ATTRIBUTE_MIN}
                         max={ATTRIBUTE_MAX}
-                        onChange={(value) => onChange({ ...character, attributes: { ...character.attributes, [key]: value } })}
+                        onChange={(value) => onEdit({ ...character, attributes: { ...character.attributes, [key]: value } })}
                         compact
-                      />
+                      /> : <Text fw={700} lh={1.1}>{score.base}</Text>}
                       <Text size="xs" className="sheet-muted">База</Text>
                     </div>
                     <div className="sheet-score-roll">
@@ -254,14 +266,14 @@ export function Characteristics({ character, onChange, classes, races, scores, r
                               <span className={score.sources.length ? "score-modifier-label" : undefined}>{label}</span>
                             </Table.Th>
                             <Table.Td>
-                              <IntegerInput
+                              {editing ? <IntegerInput
                                 label={`${label} — базовое значение`}
                                 value={score.base}
                                 min={SKILL_MIN}
                                 max={SKILL_MAX}
-                                onChange={(value) => onChange({ ...character, skills: { ...character.skills, [key]: value } })}
+                                onChange={(value) => onEdit({ ...character, skills: { ...character.skills, [key]: value } })}
                                 compact
-                              />
+                              /> : score.base}
                               {score.base !== score.value && <Text size="xs" c="violet.3">Итого: {score.value}</Text>}
                             </Table.Td>
                             <Table.Td className="sheet-roll-cell">

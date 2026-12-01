@@ -1,7 +1,10 @@
 import { ActionIcon, Badge, Button, Group, Modal, Paper, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
-import { Pencil, Plus } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { findConfigIdentity, type CharacterScores, type ConfigIdentity, type ConfigTrait } from "../config";
+import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { findConfigIdentity, type CharacterScores, type ConfigIdentity, type ConfigLevel, type ConfigTrait } from "../config";
+import { getCreationClassRankLimit, getCreationProgression } from "../creation";
+import { copyEntryLabel } from "../entry-copy";
+import { ClassDevelopmentTree } from "./ClassDevelopmentTree";
 import type { Character, CustomAbility } from "../model";
 import { ConfiguredTraits } from "./ConfiguredTraits";
 import { MarkdownPreview } from "./MarkdownPreview";
@@ -12,7 +15,8 @@ type AbilitiesProps = {
   scores: CharacterScores;
   catalog: readonly ConfigTrait[];
   character: Character;
-  onChange: (character: Character) => void;
+  onChange?: (character: Character) => void;
+  levels: readonly ConfigLevel[];
   classes: readonly ConfigIdentity[];
   races: readonly ConfigIdentity[];
 };
@@ -120,31 +124,52 @@ function InheritedAbilities({ source, identity }: { source: keyof typeof inherit
   );
 }
 
-export function Abilities({ character, scores, onChange, classes, races, catalog }: AbilitiesProps) {
+export function Abilities({ character, scores, onChange, classes, races, catalog, levels }: AbilitiesProps) {
   const [editor, setEditor] = useState<{ ability?: CustomAbility } | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const removing = character.abilities.find(({ id }) => id === removingId);
   const characterClass = findConfigIdentity(classes, character.characterClass);
+  const { classPoints } = getCreationProgression(levels, character.level);
   const race = findConfigIdentity(races, character.ancestry);
+
+  useEffect(() => {
+    if (!onChange) {
+      setEditor(null);
+      setRemovingId(null);
+    }
+  }, [onChange]);
 
   function applyAbility(ability: CustomAbility) {
     const abilities = editor?.ability
       ? character.abilities.map((entry) => entry.id === ability.id ? ability : entry)
       : [...character.abilities, ability];
-    onChange({ ...character, abilities });
+    onChange?.({ ...character, abilities });
     setEditor(null);
   }
 
-  function removeAbility() {
-    onChange({ ...character, abilities: character.abilities.filter(({ id }) => id !== editor?.ability?.id) });
+  function duplicateAbility(ability: CustomAbility) {
+    const copy = { ...ability, id: crypto.randomUUID(), name: copyEntryLabel(ability.name) };
+    onChange?.({ ...character, abilities: [...character.abilities, copy] });
+  }
+
+  function removeAbility(abilityId: string) {
+    onChange?.({ ...character, abilities: character.abilities.filter(({ id }) => id !== abilityId) });
     setEditor(null);
+    setRemovingId(null);
   }
 
   return (
     <Stack gap="xl">
-      <ConfiguredTraits character={character} scores={scores} catalog={catalog} onChange={onChange} />
+      <Paper withBorder p="md" className="sheet-panel">
+        <ClassDevelopmentTree characterClass={characterClass} points={classPoints}
+          rankLimit={getCreationClassRankLimit(levels, character.level)} development={character.classDevelopment ?? []}
+          onChange={onChange && ((classDevelopment) => onChange({ ...character, classDevelopment }))} />
+      </Paper>
+      <ConfiguredTraits key={onChange ? "editing" : "reading"} character={character} scores={scores} catalog={catalog} onChange={onChange} />
       <section aria-labelledby="abilities-custom">
         <Group justify="space-between" gap="xs" mb="sm">
           <Title className="sheet-title" order={2} id="abilities-custom">Пользовательские способности</Title>
-          <Button leftSection={<Plus size={17} />} onClick={() => setEditor({})}>Добавить способность</Button>
+          {onChange && <Button leftSection={<Plus size={17} />} onClick={() => setEditor({})}>Добавить способность</Button>}
         </Group>
         {character.abilities.length === 0 ? (
           <Paper className="sheet-panel" withBorder py="xl" px="md">
@@ -156,14 +181,23 @@ export function Abilities({ character, scores, onChange, classes, races, catalog
               <Paper key={ability.id} component="article" className="sheet-panel abilities-panel" withBorder p="md">
                 <Group justify="space-between" align="start" gap="xs" wrap="nowrap">
                   <Title order={3} size="h5">{ability.name}</Title>
-                  <ActionIcon
-                    variant="subtle"
-                    aria-label={`Редактировать способность «${ability.name}»`}
-                    title={`Редактировать способность «${ability.name}»`}
-                    onClick={() => setEditor({ ability })}
-                  >
-                    <Pencil size={16} />
-                  </ActionIcon>
+                  {onChange && <Group gap={4} wrap="nowrap">
+                    <ActionIcon type="button" variant="subtle"
+                      aria-label={`Редактировать способность «${ability.name}»`}
+                      title="Редактировать способность" onClick={() => setEditor({ ability })}>
+                      <Pencil size={16} aria-hidden="true" />
+                    </ActionIcon>
+                    <ActionIcon type="button" variant="subtle" color="violet.3"
+                      aria-label={`Дублировать способность «${ability.name}»`}
+                      title="Дублировать способность" onClick={() => duplicateAbility(ability)}>
+                      <Copy size={16} aria-hidden="true" />
+                    </ActionIcon>
+                    <ActionIcon type="button" variant="subtle" color="red.4"
+                      aria-label={`Удалить способность «${ability.name}»`}
+                      title="Удалить способность" onClick={() => setRemovingId(ability.id)}>
+                      <Trash2 size={16} aria-hidden="true" />
+                    </ActionIcon>
+                  </Group>}
                 </Group>
                 {ability.description && <MarkdownPreview markdown={ability.description} className="abilities-description" />}
               </Paper>
@@ -175,7 +209,21 @@ export function Abilities({ character, scores, onChange, classes, races, catalog
         <InheritedAbilities source="class" identity={characterClass} />
         <InheritedAbilities source="race" identity={race} />
       </SimpleGrid>
-      {editor && <AbilityEditor ability={editor.ability} onCancel={() => setEditor(null)} onApply={applyAbility} onRemove={removeAbility} />}
+      {onChange && editor && <AbilityEditor ability={editor.ability} onCancel={() => setEditor(null)} onApply={applyAbility}
+        onRemove={() => {
+          if (editor.ability) removeAbility(editor.ability.id);
+        }} />}
+      {onChange && removing && (
+        <Modal opened onClose={() => setRemovingId(null)} title="Удалить способность" centered>
+          <Stack>
+            <Text>Удалить способность «{removing.name}»?</Text>
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setRemovingId(null)}>Отмена</Button>
+              <Button color="red" onClick={() => removeAbility(removing.id)}>Удалить способность</Button>
+            </Group>
+          </Stack>
+        </Modal>
+      )}
     </Stack>
   );
 }

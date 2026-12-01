@@ -24,14 +24,18 @@ configs/
   <config-id>/
 characters/
   mira-vale/main.json
-  <character-id>/main.json
+  <character-id>/
+    main.json
+    avatar-<hash>.<extension>
 settings.json
 version.txt
 ```
 
 Use **New character** to open the five-step wizard. Choose an installed system, fill in the character's identity and background, choose a class, allocate attributes and skills and choose traits, then set starting gear and currency. The character keeps its selected system. Use **Save character** to persist later sheet edits, including custom abilities and journal notes. Existing character files without abilities or notes open with empty lists.
 
-Click the character portrait to choose a PNG, JPG, JPEG, SVG, GIF, or WebP avatar. The portrait updates immediately. Use **Save character** to keep the avatar.
+Click the character portrait to choose a PNG, JPG, JPEG, SVG, GIF, or WebP avatar. The portrait updates immediately. Use **Save character** to keep the avatar as a separate image file in the character’s folder. Older inline avatars move to a separate file on the next save.
+
+Use the sheet’s actions menu to duplicate or delete a character, or to export the saved sheet and its avatar as a ZIP file. Use **Import character** beside the character list to open a ZIP export. Import and duplication create independent character entries with new IDs. Character archives reference the rules configuration by ID. Install that configuration separately if you want its rules and catalogs on another device.
 
 The wizard reads available levels, accumulated attribute points, and trait slots from the selected system's `levels.json`. Level 1 in the Gunter configuration starts with 66 attribute points. The creation ranges for base scores are 4–16 for attributes and 3–20 for skills. Each skill group gets its attribute's base score × the number of skills in the group × 0.6, rounded using the selected rounding rule. The group budget covers at least the minimum score for each skill. Starting items can be at most Poor quality.
 
@@ -43,7 +47,7 @@ Settings displays the name and author from `main.json` along with the loaded fil
 
 ## Characteristics and health
 
-The stats panel beside the character sidebar mirrors your character's attributes, skills, and roll modifiers across all tabs. The sidebar shows character details and health. Edit scores and Current HP in **Characteristics**. Base HP equals Constitution × 10 × the selected class's `health_multiplier`, which defaults to 1. Maximum HP starts at Base HP + Base HP × 0.1 × (level − 1), then applies other HP modifiers. Current HP is saved separately and can exceed the calculated maximum.
+The stats panel beside the character sidebar mirrors your character's attributes, skills, and roll modifiers across all tabs. The sidebar shows character details and health. Turn on **Edit mode** in the top-right corner to change the character’s name, race, class, attributes, and skills in **Characteristics**, or their background, traits, and custom abilities in **Abilities**. Current HP is editable from the sheet header. Base HP equals Constitution × 10 × the selected class's `health_multiplier`, which defaults to 1. Maximum HP starts at Base HP + Base HP × 0.1 × (level − 1), then applies other HP modifiers. Current HP is saved separately and can exceed the calculated maximum.
 
 Body KD equals the effective Constitution score plus the race's `kd_bonus` and the KD of equipped armor and shields. Head KD is the KD of equipped helmets. Each equipped inventory row contributes once, regardless of its quantity.
 
@@ -57,7 +61,7 @@ Choose **Use configuration default** in **Settings** to use the active configura
 
 The **Wallet** in **Characteristics** holds up to 1,000 coins across platinum, gold, silver, and copper. Every 10 coins add 1 unit to the character's carried weight.
 
-Use **Add item** to create a custom item or start with a template from the active configuration. Templates fill in the category and item details, which are editable. Changing the category changes the available fields. Write descriptions in Markdown and use **Preview** to check the formatting. Click an item name to read its description.
+Use **Add item** to create a custom item or start with a template from the active configuration. Search the template cards by name or filter them by category. Choose a card to fill in the editable item details, or choose **Custom item** to start from scratch. Changing the category changes the available fields. Write descriptions in Markdown and use **Preview** to check the formatting. Click an item name to read its description. Use the row actions to duplicate or remove an item. Inventory copies start unequipped.
 
 Weapon heaviness requires Strength equal to 20 × heaviness. Each missing Strength point adds a −2 combat roll penalty. After other damage modifiers, add 5 × quality rank × heaviness to the attack. For bladed weapons, this bonus counts as slashing damage. On a critical hit, add the heaviness bonus once after doubling the modified base damage.
 
@@ -65,17 +69,21 @@ Use **Add buff** in the item editor to assign a modifier from the active configu
 
 Use `item-categories.json` to set categories and their display order. An optional `fields` array on a category controls the order and visibility of its fields. For example, `["name", "quantity", "weight", "equipped", "armorClass", "description"]` shows the main armor controls. Field keys are defined in `app/inventory-config.ts`. The item catalogs in the active configuration supply templates, and `armor-types.json` supplies armor type choices. Carry capacity starts at (Strength × 40 + racial `carry_weight_bonus`) × racial `carry_weight_multiplier`. Equipment buffs apply after that calculation.
 
+## Leveling up
+
+Choose **Level up** in the sheet header to see the next level’s rewards. Allocate any attribute points and trait choices awarded at that level, and spend available class points in the progression tree. Raising a base attribute grants its skill group the difference between the old and new rounded skill budgets. Allocate those points in the same window. Confirm the level-up to save the new level and your choices together. Unspent class points can be used later from the **Abilities** tab in Edit mode.
+
 ## Abilities and journal
 
-Choose a configured class and race in **Characteristics** to see their base abilities in **Abilities**. Add your own abilities in the same tab. Inherited abilities follow the active configuration and the character’s class and race. Branch tiers require separate progression rules.
+Choose a configured class and race in **Characteristics** to see their base abilities in **Abilities**. In Edit mode, you can add, duplicate, or remove custom abilities in the same tab. Inherited abilities follow the active configuration and the character’s class and race. The progression tree starts at rank 1 and displays learned ranks and their benefits. Each rank costs one class point and unlocks the next rank in its branch, subject to the system’s development milestones.
 
 In **Abilities**, choose a backstory and add traits from `traits.json`. The app checks prerequisites using character scores, the chosen backstory, and learned spells. Traits that require information unavailable on the sheet stay blocked. Use **Save character** to keep your selections.
 
-In **Journal**, create and switch between multiple Markdown notes. Use the toolbar for bold, italics, underline, and strikethrough. Note-wide controls set the alignment, font family, and size. Use **Preview** to see the formatted note.
+In **Journal**, create, duplicate, and remove Markdown notes. Use the toolbar for bold, italics, underline, and strikethrough. Note-wide controls set the alignment, font family, and size. Use **Preview** to see the formatted note.
 
 ## Magic
 
-Use **Add spells** to browse the active configuration, select multiple spells, and add them to the character's learned list. Activate or deactivate learned spells individually. The selected class's `spell_slots` value and applicable bonus rules determine how many spells can be active. Classes without a configured value start with zero active slots. Lowering the limit keeps excess spells learned and deactivates them when the character is saved.
+Use **Add spells** to browse the active configuration, select multiple spells, and add them to the character's learned list. Activate or deactivate learned spells individually. The selected class's `spell_slots` value, learned branch tiers, and applicable bonus rules determine how many spells can be active. Classes without a configured value start with zero active slots. Lowering the limit keeps excess spells learned and deactivates them when the character is saved.
 
 Use **Save character** to persist learned and active spells. A learned spell keeps its description and other details when you switch configurations.
 

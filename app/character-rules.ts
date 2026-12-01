@@ -1,5 +1,5 @@
 import { applyBonusFlag, applyBonusNumber, evaluateBonusRules, type BonusRule } from "./bonuses";
-import { calculateCharacterScores, calculateMaxHealth, normalizeConfigIdentity, type CharacterScores, type ConfigIdentity, type ScoreKey } from "./config";
+import { calculateCharacterScores, calculateMaxHealth, getClassDevelopmentTiers, normalizeConfigIdentity, type CharacterScores, type ConfigIdentity, type ScoreKey } from "./config";
 import { DEFAULT_INVENTORY_CONFIG, inventoryCategoryId, type InventoryConfig } from "./inventory-config";
 import { applyItemBuffNumber, describeCombatBuffs, equippedItemBuffs } from "./item-buff-rules";
 import { Add, CALCULATION_PRECISION, DEFAULT_ROUNDING_MODE, Multiply, type RoundingMode } from "./math";
@@ -101,7 +101,9 @@ export function calculateCharacterRules(
   const carryCapacity = applyItemBuffNumber(raceCarryCapacity, itemBuffs, "carry_weight");
   const insight = scores.insight;
   const passiveInsight = 10 + calculateRollModifier(insight.value, roundingMode, insight.rollBonus, insight.rollOverride);
-  const slots = applyBonusNumber(characterClass?.spellSlots ?? 0, applied, "spell_slots");
+  const developmentSlots = getClassDevelopmentTiers(characterClass, character.classDevelopment)
+    .reduce((total, { tier }) => total + tier.spellSlots, 0);
+  const slots = applyBonusNumber((characterClass?.spellSlots ?? 0) + developmentSlots, applied, "spell_slots");
   let kd = scores.constitution.value + (race?.kdBonus ?? 0);
   let helmetKd = 0;
   for (const item of character.inventory) {

@@ -252,6 +252,8 @@ export interface JournalNote {
   fontFamily: (typeof JOURNAL_FONTS)[number];
 }
 
+export type ClassDevelopment = { branchId: string; rank: number };
+
 export interface Character {
   id: string;
   configId?: string;
@@ -259,6 +261,7 @@ export interface Character {
   avatar?: string | null;
   ancestry: string;
   characterClass: string;
+  classDevelopment?: ClassDevelopment[];
   level: number;
   health: number;
   attributes: Record<AttributeKey, number>;
@@ -275,5 +278,5 @@ export interface Character {
 
 export type CharacterCreationDraft = Pick<Character,
   | "name" | "avatar" | "ancestry" | "characterClass" | "level" | "backstoryId"
-  | "attributes" | "skills" | "traitIds" | "wallet" | "inventory"
+  | "classDevelopment" | "attributes" | "skills" | "traitIds" | "wallet" | "inventory"
 >;

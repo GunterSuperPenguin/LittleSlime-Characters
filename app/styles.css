@@ -631,3 +631,8 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.workbench-sheet-actions {
+  grid-column: 1 / -1;
+  justify-self: end;
+}

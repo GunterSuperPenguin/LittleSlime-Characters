@@ -43,8 +43,9 @@ export interface ConfigAbility {
 
 export interface ConfigBranch {
   id: string;
+  legacyRankOffset?: 1;
   name: string;
-  tiers: { rank: number; abilities: ConfigAbility[]; spellSlots: number }[];
+  tiers: { rank: number; abilities: ConfigAbility[]; spellSlots: number; statModifiers: ScoreModifiers }[];
 }
 
 export type ScoreKey = AttributeKey | SkillKey;
@@ -89,6 +90,13 @@ export interface ConfigIdentity {
   movement?: ConfigRaceMovement;
 }
 
+export function getClassDevelopmentTiers(characterClass: ConfigIdentity | undefined, development: Character["classDevelopment"]) {
+  return (characterClass?.branches ?? []).flatMap((branch) => {
+    const rank = development?.find(({ branchId }) => branchId === branch.id)?.rank;
+    return rank === undefined ? [] : branch.tiers.filter((tier) => tier.rank <= rank).map((tier) => ({ branch, tier }));
+  });
+}
+
 export interface ReferenceBook {
   name: string;
   url: string;
@@ -124,6 +132,7 @@ export function calculateCharacterScores(
     { kind: "race", identity: race },
     { kind: "class", identity: characterClass },
   ] as const;
+  const development = getClassDevelopmentTiers(characterClass, character.classDevelopment);
   const baseScores = { ...character.attributes, ...character.skills };
 
   return Object.fromEntries(
@@ -136,6 +145,12 @@ export function calculateCharacterScores(
           ? [{ kind, name: identity.name, ...modifier }]
           : [];
       });
+      for (const { branch, tier } of development) {
+        const modifier = tier.statModifiers[key as ScoreKey];
+        if (modifier && (modifier.value !== 0 || modifier.roll !== 0)) {
+          sources.push({ kind: "class", name: branch.name, ...modifier });
+        }
+      }
       const value = sources.reduce(
         (total, modifier) => total + modifier.value,
         base

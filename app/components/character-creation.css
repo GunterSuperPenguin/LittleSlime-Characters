@@ -1,0 +1,217 @@
+.creation-card {
+  width: 100%;
+  min-width: 0;
+  min-height: 7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 1px solid var(--slime-border);
+  border-radius: 0.6rem;
+  background: var(--slime-panel);
+  color: var(--slime-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.creation-card:not(:disabled):hover,
+.creation-card[aria-pressed="true"] {
+  border-color: var(--slime-accent);
+  background: var(--slime-panel-raised);
+}
+
+.creation-card:focus-visible,
+.creation-tree-node button:focus-visible {
+  outline: 2px solid var(--slime-accent);
+  outline-offset: 2px;
+}
+
+.creation-card:disabled,
+.creation-tree-node button:disabled {
+  color: var(--slime-muted);
+  cursor: not-allowed;
+}
+
+.creation-card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 750;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.creation-card-title svg,
+.creation-card-detail svg {
+  flex-shrink: 0;
+  color: var(--slime-accent);
+}
+
+.creation-card-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--slime-muted);
+  font-size: 0.8rem;
+}
+
+.creation-card-detail {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+  padding-top: 0.45rem;
+  width: 100%;
+  border-top: 1px solid var(--slime-border);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.creation-tree-root {
+  width: fit-content;
+  position: relative;
+  margin: 0 auto 0.8rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--slime-accent);
+  border-radius: 0.5rem;
+  background: var(--slime-panel-raised);
+  font-weight: 700;
+}
+
+.creation-tree-root::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 0.8rem;
+  border-left: 1px solid var(--slime-accent);
+}
+
+.creation-tree-branches {
+  display: flex;
+  overflow-x: auto;
+}
+
+.creation-tree-branch {
+  flex: 1 0 9rem;
+  min-width: 0;
+  padding: 0.75rem 0.35rem 0;
+  overflow-wrap: anywhere;
+  position: relative;
+}
+
+.creation-tree-branch::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 0.75rem;
+  border-left: 1px solid var(--slime-accent);
+}
+
+.creation-tree-branch:not(:only-child)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 1px solid var(--slime-accent);
+}
+
+.creation-tree-branch:first-child::after {
+  left: 50%;
+}
+
+.creation-tree-branch:last-child::after {
+  right: 50%;
+}
+
+.creation-tree-branch h4 {
+  text-align: center;
+}
+
+.creation-tree-branch ol {
+  margin: 0;
+  padding: 0 0 0 0.75rem;
+  list-style: none;
+  border-left: 1px solid var(--slime-border);
+}
+
+.creation-tree-node {
+  position: relative;
+  margin-top: 0.65rem;
+}
+
+.creation-tree-node::before {
+  content: "";
+  position: absolute;
+  top: 1.1rem;
+  left: -0.75rem;
+  width: 0.75rem;
+  border-top: 1px solid var(--slime-border);
+}
+
+.creation-tree-node[data-selected="true"]::before {
+  border-color: var(--slime-accent);
+}
+
+.creation-tree-node button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--slime-border);
+  border-radius: 0.45rem;
+  background: var(--slime-panel);
+  color: var(--slime-text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.creation-tree-node button[aria-pressed="true"],
+.creation-tree-node button:not(:disabled):hover {
+  border-color: var(--slime-accent);
+  background: var(--slime-panel-raised);
+}
+
+.creation-tree-node details {
+  padding: 0.25rem;
+  color: var(--slime-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.creation-tree-node summary {
+  cursor: pointer;
+}
+
+.creation-card-info {
+  padding-inline: 0.35rem;
+  color: var(--slime-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.creation-card-info summary {
+  cursor: pointer;
+}
+
+.level-up-rewards {
+  background: var(--slime-panel-raised);
+  border-color: var(--slime-border);
+}
+
+.level-up-rewards svg {
+  color: var(--slime-accent);
+}
+
+.level-up-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

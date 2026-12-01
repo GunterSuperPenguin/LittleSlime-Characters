@@ -1,20 +1,22 @@
 import {
-  Accordion, Alert, Badge, Button, Group, Modal, Paper, Progress, Select, Stack, Text, TextInput, Title,
+  Accordion, ActionIcon, Alert, Badge, Button, Group, Modal, Paper, Progress, Select, SimpleGrid, Slider, Stack, Text, TextInput, Title,
 } from "@mantine/core";
 import { useFetcher } from "@remix-run/react";
-import { Plus } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { calculateCharacterRules } from "../character-rules";
 import { findConfigIdentity, type ConfigSummary } from "../config";
-import { canStartWithQuality, createInitialCreationScores, getCreationLevels, getCreationProgression, STARTING_ITEM_MAX_QUALITY, validateCreation } from "../creation";
+import { canStartWithQuality, createInitialCreationScores, getCreationClassRankLimit, getCreationLevels, getCreationProgression, STARTING_ITEM_MAX_QUALITY, validateCreation, validateCreationDevelopment } from "../creation";
 import { createInventoryItem, type InventoryConfig } from "../inventory-config";
 import { createEmptyWallet, type Character, type CharacterCreationDraft, type InventoryItem } from "../model";
 import type { action } from "../routes/_index";
 import type { loader as loadCreationOptions } from "../routes/creation-options";
 import { CharacterPortrait } from "./CharacterPortrait";
 import { CharacterWallet } from "./Characteristics";
+import { ClassDevelopmentTree } from "./ClassDevelopmentTree";
+import { CreationCard, identityCardDetail } from "./CreationCard";
 import { CreationStats } from "./CreationStats";
-import { ItemEditor } from "./Inventory";
+import { duplicateInventoryItem, ItemEditor } from "./Inventory";
 import { MarkdownPreview } from "./MarkdownPreview";
 
 const stages = ["Система", "Данные и происхождение", "Класс", "Характеристики и черты", "Стартовый инвентарь"];
@@ -82,6 +84,8 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
   const classDefinition = catalog && findConfigIdentity(catalog.classes, draft.characterClass);
   const race = catalog && findConfigIdentity(catalog.races, draft.ancestry);
   const levels = catalog ? getCreationLevels(catalog.levels) : [];
+  const levelIndex = Math.max(0, levels.findIndex(({ level }) => level === draft.level));
+  const { classPoints, abilityPoints } = getCreationProgression(levels, draft.level);
   const origins = catalog?.traits.filter(({ category }) => category === "origin") ?? [];
   const origin = origins.find(({ id }) => id === draft.backstoryId);
   const statRules = catalog && stage === 3
@@ -111,14 +115,26 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
         setError("Введите имя персонажа.");
         return;
       }
+      if (catalog.races.length > 0 && !race) {
+        setError("Выберите расу.");
+        return;
+      }
       if (origins.length > 0 && !origin) {
         setError("Выберите происхождение.");
         return;
       }
+      if (draft.classDevelopment?.length && validateCreationDevelopment(character, classDefinition, levels)) {
+        patch({ classDevelopment: [] });
+      }
     }
-    if (stage === 2 && catalog.classes.length > 0 && !classDefinition) {
-      setError("Выберите класс.");
-      return;
+    if (stage === 2) {
+      const invalid = catalog.classes.length > 0 && !classDefinition
+        ? "Выберите класс."
+        : validateCreationDevelopment(character, classDefinition, levels);
+      if (invalid) {
+        setError(invalid);
+        return;
+      }
     }
     if (stage >= 3) {
       const invalid = validateCreation(character, catalog, catalog.roundingMode);
@@ -135,7 +151,6 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
     }
   }
 
-  const { classPoints, abilityPoints, developmentLevel } = getCreationProgression(levels, draft.level);
   const createError = create.data && !create.data.ok ? create.data.message : "";
   const notice = error || (stage === 0 && optionsData && !optionsData.ok ? optionsData.message : "") || createError;
 
@@ -167,12 +182,36 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
               <TextInput label="Имя" value={draft.name} maxLength={100} required onChange={(event) => patch({ name: event.currentTarget.value })} data-autofocus />
               {draft.avatar && <Button type="button" size="compact-xs" variant="subtle" mt={4} onClick={() => patch({ avatar: null })}>Убрать аватар</Button>}
             </CharacterPortrait>
-            <Select label="Уровень" data={levels.map(({ level }) => String(level))} value={String(draft.level)}
-              onChange={(value) => value !== null && patch({ level: Number(value) })} allowDeselect={false} />
-            {!!catalog.races.length && <Select label="Раса" data={catalog.races.map(({ id, name }) => ({ value: id, label: name }))}
-              value={race?.id ?? null} onChange={(value) => patch({ ancestry: catalog.races.find(({ id }) => id === value)?.name ?? "" })} searchable clearable />}
-            {!!origins.length && <Select label="Происхождение" required data={origins.map(({ id, name }) => ({ value: id, label: name }))}
-              value={draft.backstoryId} onChange={(backstoryId) => patch({ backstoryId })} searchable />}
+            <Stack gap="xs">
+              <Text fw={600}>Уровень: {levels[levelIndex]?.level}</Text>
+              {levels.length > 1 && <Slider
+                thumbLabel="Уровень"
+                min={0} max={levels.length - 1} step={1} value={levelIndex}
+                scale={(index) => levels[index]?.level ?? levels[levelIndex].level}
+                marks={[{ value: 0, label: levels[0].level }, { value: levels.length - 1, label: levels.at(-1)?.level }]}
+                mb="md"
+                onChange={(index) => patch({ level: levels[index].level })}
+              />}
+            </Stack>
+            {catalog.races.length > 0 && <section aria-labelledby="creation-race-title">
+              <Title id="creation-race-title" order={3} size="h5" mb="xs">Раса</Title>
+              <SimpleGrid cols={{ base: 1, xs: 2, sm: 3 }} spacing="xs">
+                {catalog.races.map((entry) => (
+                  <CreationCard key={entry.id} name={entry.name} description={entry.description}
+                    detail={identityCardDetail(entry)} selected={race?.id === entry.id} onClick={() => patch({ ancestry: entry.name })} />
+                ))}
+              </SimpleGrid>
+              {race?.description && <Paper withBorder p="sm" mt="xs"><MarkdownPreview markdown={race.description} /></Paper>}
+            </section>}
+            {origins.length > 0 && <section aria-labelledby="creation-background-title">
+              <Title id="creation-background-title" order={3} size="h5" mb="xs">Происхождение</Title>
+              <SimpleGrid cols={{ base: 1, xs: 2, sm: 3 }} spacing="xs">
+                {origins.map(({ id, name, description }) => (
+                  <CreationCard key={id} name={name} description={description}
+                    selected={draft.backstoryId === id} onClick={() => patch({ backstoryId: id })} />
+                ))}
+              </SimpleGrid>
+            </section>}
             {origin?.description && <Paper withBorder p="sm"><MarkdownPreview markdown={origin.description} /></Paper>}
           </>
         )}
@@ -180,16 +219,21 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
         {stage === 2 && catalog && (
           <>
             {catalog.classes.length > 0 ? (
-              <Select label="Класс" required data={catalog.classes.map(({ id, name }) => ({ value: id, label: name }))}
-                value={classDefinition?.id ?? null} onChange={(value) => patch({ characterClass: catalog.classes.find(({ id }) => id === value)?.name ?? "" })} searchable />
+              <SimpleGrid cols={{ base: 1, xs: 2, sm: 3 }} spacing="xs" role="group" aria-label="Класс">
+                {catalog.classes.map((entry) => (
+                  <CreationCard key={entry.id} name={entry.name}
+                    description={entry.description || entry.abilities.map(({ name }) => name).join(" · ")}
+                    detail={identityCardDetail(entry)} selected={classDefinition?.id === entry.id}
+                    onClick={() => {
+                      if (classDefinition?.id !== entry.id) patch({ characterClass: entry.name, classDevelopment: [] });
+                    }} />
+                ))}
+              </SimpleGrid>
             ) : <Text c="dimmed">В этой конфигурации нет списка классов.</Text>}
-            {(classPoints > 0 || abilityPoints > 0 || developmentLevel !== null) && (
-              <Group gap="xs">
-                {classPoints > 0 && <Badge variant="light">Очки класса: {classPoints}</Badge>}
-                {abilityPoints > 0 && <Badge variant="light">Очки способностей: {abilityPoints}</Badge>}
-                {developmentLevel !== null && <Badge variant="light">Уровень развития: {developmentLevel}</Badge>}
-              </Group>
-            )}
+            {abilityPoints > 0 && <Badge variant="light">Очки способностей: {abilityPoints}</Badge>}
+            {classPoints > 0 && <ClassDevelopmentTree required characterClass={classDefinition} points={classPoints}
+              rankLimit={getCreationClassRankLimit(levels, draft.level)} development={draft.classDevelopment ?? []}
+              onChange={(classDevelopment) => patch({ classDevelopment })} />}
             {classDefinition && (
               <Paper withBorder p="sm">
                 <Stack gap="xs">
@@ -234,7 +278,7 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
             )}
             <Group justify="space-between">
               <Text size="sm" c="dimmed">Максимальное качество стартовых предметов — плохое.</Text>
-              {!editor && <Button type="button" variant="light" leftSection={<Plus size={16} />} onClick={() => {
+              {!editor && <Button type="button" variant="light" disabled={busy} leftSection={<Plus size={16} />} onClick={() => {
                 setEditor({ item: createInventoryItem(crypto.randomUUID(), startingItems), isNew: true });
               }}>Добавить предмет</Button>}
             </Group>
@@ -244,8 +288,20 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
                   <li key={item.id}>
                     <Group justify="space-between">
                       <Text size="sm">{item.name} × {item.quantity}</Text>
-                      <Button type="button" size="compact-sm" variant="subtle" disabled={!!editor}
-                        onClick={() => setEditor({ item, isNew: false })}>Изменить</Button>
+                      <Group gap={4} wrap="nowrap">
+                        <Button type="button" size="compact-sm" variant="subtle" disabled={busy || !!editor}
+                          onClick={() => setEditor({ item, isNew: false })}>Изменить</Button>
+                        <ActionIcon type="button" variant="subtle" color="violet.3" disabled={busy || !!editor}
+                          aria-label={`Дублировать предмет «${item.name}»`} title="Дублировать предмет"
+                          onClick={() => patch({ inventory: [...draft.inventory, duplicateInventoryItem(item)] })}>
+                          <Copy size={16} aria-hidden="true" />
+                        </ActionIcon>
+                        <ActionIcon type="button" variant="subtle" color="red.4" disabled={busy || !!editor}
+                          aria-label={`Удалить предмет «${item.name}»`} title="Удалить предмет"
+                          onClick={() => patch({ inventory: draft.inventory.filter(({ id }) => id !== item.id) })}>
+                          <Trash2 size={16} aria-hidden="true" />
+                        </ActionIcon>
+                      </Group>
                     </Group>
                   </li>
                 ))}

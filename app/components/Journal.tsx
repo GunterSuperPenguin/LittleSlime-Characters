@@ -12,8 +12,9 @@ import {
   Textarea,
   Title,
 } from "@mantine/core";
-import { Bold, Italic, NotebookPen, Plus, Strikethrough, Trash2, Underline } from "lucide-react";
+import { Bold, Copy, Italic, NotebookPen, Plus, Strikethrough, Trash2, Underline } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
+import { copyEntryLabel } from "../entry-copy";
 import { JOURNAL_FONT_MAX, JOURNAL_FONT_MIN, type Character, type JournalNote } from "../model";
 import { MarkdownPreview } from "./MarkdownPreview";
 import "./sheet.css";
@@ -88,9 +89,10 @@ function formatSelection(value: string, start: number, end: number, mark: Mark):
   return { value: before + opening + content + closing + after, start: start + opening.length, end: end + opening.length };
 }
 
-function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
+function NoteEditor({ note, onUpdate, onDuplicate, onRemove, titleRef }: {
   note: JournalNote;
   onUpdate: (note: JournalNote) => void;
+  onDuplicate: () => void;
   onRemove: () => void;
   titleRef: RefObject<HTMLInputElement>;
 }) {
@@ -129,6 +131,9 @@ function NoteEditor({ note, onUpdate, onRemove, titleRef }: {
               if (title !== note.title) onUpdate({ ...note, title });
             }}
           />
+          <ActionIcon aria-label="Дублировать запись" title="Дублировать запись" color="violet.3" variant="subtle" size="lg" onClick={onDuplicate}>
+            <Copy size={18} aria-hidden="true" />
+          </ActionIcon>
           <ActionIcon aria-label="Удалить запись" title="Удалить запись" color="red.4" variant="subtle" size="lg" onClick={onRemove}>
             <Trash2 size={18} />
           </ActionIcon>
@@ -226,20 +231,23 @@ export function Journal({ character, onChange }: {
     onChange({ ...character, journal });
   }
 
+  function appendNote(note: JournalNote) {
+    setNotes([...character.journal, note]);
+    setSelectedId(note.id);
+    requestAnimationFrame(() => {
+      titleInput.current?.focus();
+      titleInput.current?.select();
+    });
+  }
+
   function addNote() {
-    const note: JournalNote = {
+    appendNote({
       id: crypto.randomUUID(),
       title: untitled,
       markdown: "",
       alignment: "left",
       fontSize: 16,
       fontFamily: "sans",
-    };
-    setNotes([...character.journal, note]);
-    setSelectedId(note.id);
-    requestAnimationFrame(() => {
-      titleInput.current?.focus();
-      titleInput.current?.select();
     });
   }
 
@@ -270,6 +278,9 @@ export function Journal({ character, onChange }: {
             note={selected}
             titleRef={titleInput}
             onUpdate={(updated) => setNotes(character.journal.map((note) => note.id === updated.id ? updated : note))}
+            onDuplicate={() => appendNote({
+              ...selected, id: crypto.randomUUID(), title: copyEntryLabel(selected.title.trim() || untitled),
+            })}
             onRemove={() => setRemovingId(selected.id)}
           />
         </div>

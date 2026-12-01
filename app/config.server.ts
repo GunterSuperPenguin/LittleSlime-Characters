@@ -299,6 +299,7 @@ function legacyBranches(value: unknown): ConfigBranch[] {
         rank: Number(rank),
         abilities: legacyRecords(entries).flatMap((entry) => abilities(entry["Способности"])),
         spellSlots: spellSlots(legacyRecords(entries).find((entry) => entry.spell_slots !== undefined)?.spell_slots),
+        statModifiers: statModifiers(legacyRecords(entries).find((entry) => entry.stat_modifiers != null)?.stat_modifiers),
       }))
       .sort((left, right) => left.rank - right.rank),
   })));
@@ -317,15 +318,19 @@ function identities(entries: ConfigRecord[], kind: "race" | "class"): ConfigIden
     const legacyModifiers = legacy.find((record) => record.stat_modifiers !== undefined || record["Статы_Стандарт"] !== undefined);
     const modifiers = entry.stat_modifiers ?? legacyModifiers?.stat_modifiers
       ?? legacyRecords(legacyModifiers?.["Статы_Стандарт"])[0];
-    const branches = legacy.length > 0
-      ? legacy.flatMap((record) => legacyBranches(record["Ветви"]))
-      : records(entry.branches).map((branch) => ({
+    const branches = Array.isArray(entry.branches)
+      ? records(entry.branches).map((branch) => ({
         id: text(branch.slug) || text(branch.name),
         name: text(branch.name),
-        tiers: records(branch.tiers).flatMap((tier) => typeof tier.rank === "number"
-          ? [{ rank: tier.rank, abilities: abilities(tier.abilities), spellSlots: spellSlots(tier.spell_slots) }]
-          : []),
-      }));
+        tiers: records(branch.tiers).flatMap((tier) => {
+          const rank = nonnegativeCount(tier.rank);
+          return rank === null ? [] : [{
+            rank, abilities: abilities(tier.abilities), spellSlots: spellSlots(tier.spell_slots),
+            statModifiers: statModifiers(tier.stat_modifiers),
+          }];
+        }),
+      }))
+      : legacy.flatMap((record) => legacyBranches(record["Ветви"]));
     return {
       id,
       name,
@@ -335,7 +340,18 @@ function identities(entries: ConfigRecord[], kind: "race" | "class"): ConfigIden
       abilities: legacy.length > 0
         ? legacy.flatMap((record) => abilities(record["Способности"]))
         : abilities(entry.abilities),
-      branches,
+      branches: branches.filter((branch, index) =>
+        branch.id && branch.name && branch.tiers.length && branches.findIndex(({ id }) => id === branch.id) === index
+      ).map((branch): ConfigBranch => {
+        const offset = branch.tiers.some(({ rank }) => rank === 0) ? 1 : 0;
+        return {
+          ...branch,
+          ...(offset ? { legacyRankOffset: 1 } : {}),
+          tiers: branch.tiers.filter((tier, index) => branch.tiers.findIndex(({ rank }) => rank === tier.rank) === index)
+            .map((tier) => ({ ...tier, rank: tier.rank + offset }))
+            .sort((left, right) => left.rank - right.rank),
+        };
+      }),
       spellSlots: spellSlots(entry.spell_slots ?? legacy.find((record) => record.spell_slots !== undefined)?.spell_slots),
       magicBulletModifier: modifierAmount(entry.magic_bullet_modifier
         ?? legacy.find((record) => record["ДеБаф_к_пулям"] !== undefined)?.["ДеБаф_к_пулям"]),

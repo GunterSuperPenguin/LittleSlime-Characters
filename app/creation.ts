@@ -1,6 +1,6 @@
 import type { BonusRule } from "./bonuses";
 import { calculateCharacterRules } from "./character-rules";
-import { findConfigIdentity, type ConfigIdentity, type ConfigLevel, type ConfigTrait, type ConfigTraitChoice } from "./config";
+import { findConfigIdentity, getClassDevelopmentTiers, type ConfigIdentity, type ConfigLevel, type ConfigTrait, type ConfigTraitChoice } from "./config";
 import { DEFAULT_ROUNDING_MODE, Multiply, type RoundingMode } from "./math";
 import { ATTRIBUTES, ITEM_QUALITIES, SKILL_GROUPS, type Character } from "./model";
 import { traitBlock } from "./traits";
@@ -50,6 +50,41 @@ export function getCreationProgression(levels: readonly ConfigLevel[], level: nu
     }
   }
   return progression;
+}
+
+export function getCreationClassRankLimit(levels: readonly ConfigLevel[], level: number): number {
+  const firstUnlock = getCreationLevels(levels).find(({ unlocksDevelopmentLevel }) => unlocksDevelopmentLevel !== null);
+  return getCreationProgression(levels, level).developmentLevel
+    ?? (firstUnlock?.unlocksDevelopmentLevel != null ? firstUnlock.unlocksDevelopmentLevel - 1 : Infinity);
+}
+
+export function validateCreationDevelopment(
+  character: Pick<Character, "level" | "classDevelopment">,
+  characterClass: ConfigIdentity | undefined,
+  levels: readonly ConfigLevel[],
+  { required = true, previous }: { required?: boolean; previous?: Character["classDevelopment"] } = {},
+): string | null {
+  const development = character.classDevelopment ?? [];
+  const { classPoints } = getCreationProgression(levels, character.level);
+  if (!development.length) {
+    if (!required || !classPoints) return null;
+    return characterClass?.branches.length
+      ? "Выберите путь развития класса."
+      : "Для этого класса не настроены пути развития.";
+  }
+  const rankLimit = getCreationClassRankLimit(levels, character.level);
+  const branches = new Set<string>();
+  for (const { branchId, rank } of development) {
+    const branch = characterClass?.branches.find(({ id }) => id === branchId);
+    const previousRank = previous?.find((entry) => entry.branchId === branchId)?.rank ?? 0;
+    if (branches.has(branchId) || !branch?.tiers.some((tier) => tier.rank === rank) || rank > Math.max(rankLimit, previousRank)) {
+      return "Выберите доступные ранги развития вашего класса.";
+    }
+    branches.add(branchId);
+  }
+  return getClassDevelopmentTiers(characterClass, development).length > classPoints
+    ? "Недостаточно очков класса для выбранного развития."
+    : null;
 }
 
 export function getCreationSkillBudget(attributePoints: number, skillCount: number, mode: RoundingMode = DEFAULT_ROUNDING_MODE): number {
@@ -127,9 +162,12 @@ export function validateCreation(character: Character, config: {
     return "Выберите уровень из конфигурации системы.";
   }
   const race = findConfigIdentity(config.races, character.ancestry);
-  if (character.ancestry && !race) return "Выберите расу из конфигурации системы.";
+  if ((character.ancestry || config.races.length) && !race) return "Выберите расу из конфигурации системы.";
   const characterClass = findConfigIdentity(config.classes, character.characterClass);
   if ((character.characterClass || config.classes.length) && !characterClass) return "Выберите класс из конфигурации системы.";
+
+  const developmentError = validateCreationDevelopment(character, characterClass, config.levels);
+  if (developmentError) return developmentError;
 
   const origins = config.traits.filter(({ category }) => category === "origin");
   const background = origins.find(({ id }) => id === character.backstoryId);
