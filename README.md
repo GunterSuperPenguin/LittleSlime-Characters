@@ -2,17 +2,29 @@
 
 A local tabletop RPG character manager built with Node.js, Remix, TypeScript, and Mantine. Manage characteristics, inventory, abilities, spells, and journal notes alongside your game's reference books.
 
-## Run on Linux or Windows
+## Start on Windows
 
-Install Node.js 22 or newer. In a terminal at the project folder, run these same commands on either operating system:
+1. Right-click the ZIP, choose **Extract All**, then choose **Extract**.
+2. Open the extracted **LittleSlime-Characters** folder and double-click **start.bat**.
+3. If asked to install Node.js or download the app packages, press **Y** for Yes or **N** for No. Node.js is installed through Windows Package Manager (WinGet).
+4. Wait for the app to open in your browser. If the browser does not open, enter [http://127.0.0.1:3000](http://127.0.0.1:3000) in its address bar.
+5. Keep the launcher window open while you use the app. Close it when you are finished.
+
+The first setup needs an internet connection. If WinGet is unavailable, install or update **App Installer** in the Microsoft Store, then open **start.bat** again.
+
+## Start on Linux
+
+Install Node.js 22 or newer and npm. Extract the ZIP, open a terminal in the extracted folder, and run:
 
 ```sh
-npm ci
-npm run build
-npm start
+./start.sh
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000) in your browser. Keep the terminal open while using the app. After building, `npm start` runs the production build and works offline. Use `npm run dev` for development and `npm run typecheck` to check the TypeScript source.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) in your browser. Keep the terminal open while using the app.
+
+## Run from the source
+
+Run `npm ci`, `npm run build`, and `npm start` from the project directory. After building and installing the required packages, `npm start` runs offline. Use `npm run dev` for development and `npm run typecheck` to check the TypeScript source.
 
 To copy an existing build to another PC, copy `build/`, `server.mjs`, `package.json`, `package-lock.json`, `version.txt`, and the `configs/` and `characters/` data folders. Include `settings.json` if you want to keep your selected configuration. Run `npm ci --omit=dev` on the destination PC followed by `npm start`.
 
