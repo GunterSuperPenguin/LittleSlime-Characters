@@ -1,6 +1,5 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-if "%~1"=="--open-browser" goto :openBrowser
 
 title LittleSlime Characters
 echo.
@@ -80,7 +79,7 @@ echo Your browser will open when LittleSlime is ready.
 echo If it does not open, type this address in your browser: %LITTLESLIME_START_URL%
 echo Keep this window open while you use the app. Close it when you are finished.
 echo.
-start "" /b "%ComSpec%" /d /s /c ""%~f0" --open-browser"
+call :startBrowser
 call npm.cmd start
 if errorlevel 1 goto :serverError
 popd
@@ -112,10 +111,9 @@ node.exe -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 
 call npm.cmd --version >nul 2>&1
 exit /b %errorlevel%
 
-:openBrowser
-if not defined LITTLESLIME_START_URL exit /b 1
-node.exe -e "async function wait(){ for(let i=0;i<60;i++){ try { const r=await fetch(process.env.LITTLESLIME_START_URL,{signal:AbortSignal.timeout(1000),redirect:'error'}); if(r.ok){ const body=await r.text(); if(body.includes('LittleSlime')) return; } } catch {} await new Promise(resolve=>setTimeout(resolve,500)); } process.exitCode=1; } wait();" >nul 2>&1
-if not errorlevel 1 start "" "%LITTLESLIME_START_URL%"
+:startBrowser
+rem Wait for the local app before asking Windows to open the default browser.
+start "" /b node.exe -e "const url=process.env.LITTLESLIME_START_URL; async function wait(){ for(let i=0;i<60;i++){ try { const r=await fetch(url,{signal:AbortSignal.timeout(1000),redirect:'error'}); if(r.ok){ const body=await r.text(); if(body.includes('LittleSlime')){ require('node:child_process').exec('start '+String.fromCharCode(34,34)+' '+url,{windowsHide:true}); return; } } } catch {} await new Promise(resolve=>setTimeout(resolve,500)); } } wait();"
 exit /b 0
 
 :cancelled
