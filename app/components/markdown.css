@@ -60,3 +60,47 @@
   max-width: 100%;
   height: auto;
 }
+
+.markdown-editor {
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.markdown-tools {
+  margin-top: 0.25rem;
+  padding: 0.35rem;
+  background: var(--slime-panel-raised);
+  border: 1px solid var(--slime-border);
+  border-bottom: 0;
+  border-radius: var(--mantine-radius-default) var(--mantine-radius-default) 0 0;
+}
+
+.markdown-editor .ProseMirror {
+  min-height: 7rem;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.65rem 0.8rem;
+  background: var(--slime-base);
+  border: 1px solid var(--slime-border);
+  border-radius: 0 0 var(--mantine-radius-default) var(--mantine-radius-default);
+}
+
+.markdown-editor .ProseMirror:focus {
+  outline: none;
+  border-color: var(--slime-accent);
+}
+
+.markdown-editor .ProseMirror p {
+  margin: 0;
+}
+
+.markdown-editor .ProseMirror p + p {
+  margin-top: 0.5em;
+}
+
+.markdown-footnote {
+  display: flex;
+  gap: 0.5em;
+  font-size: 0.9em;
+  color: var(--slime-muted);
+}

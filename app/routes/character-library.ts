@@ -5,8 +5,10 @@ import {
   unstable_parseMultipartFormData,
   type ActionFunctionArgs,
 } from "@remix-run/node";
-import { duplicateCharacter, importCharacter, MAX_CHARACTER_ARCHIVE_BYTES } from "../character-archive.server";
-import { deleteCharacter, StorageError } from "../storage.server";
+import { duplicateCharacter, importCharacter } from "../server/archives/character-archive.server";
+import { maxCharacterArchiveBytes } from "../server/archives/character-zip.server";
+import { deleteCharacter } from "../server/storage/character-store.server";
+import { StorageError } from "../server/storage/storage-json.server";
 
 type LibraryResult = { ok: true; characterId: string } | { ok: false; message: string };
 
@@ -23,11 +25,11 @@ export async function action({ request }: ActionFunctionArgs) {
     const contentType = request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
     if (contentType === "multipart/form-data") {
       const length = Number(request.headers.get("Content-Length"));
-      if (length > MAX_CHARACTER_ARCHIVE_BYTES + 64 * 1024) {
+      if (length > maxCharacterArchiveBytes + 64 * 1024) {
         throw new StorageError("ZIP-архив превышает допустимый размер.", 413);
       }
       let archiveReceived = false;
-      const upload = unstable_createMemoryUploadHandler({ maxPartSize: MAX_CHARACTER_ARCHIVE_BYTES });
+      const upload = unstable_createMemoryUploadHandler({ maxPartSize: maxCharacterArchiveBytes });
       const form = await unstable_parseMultipartFormData(request, (part) => {
         if (archiveReceived || part.name !== "archive" || !part.filename) {
           throw new StorageError("Загрузите один ZIP-архив персонажа.");

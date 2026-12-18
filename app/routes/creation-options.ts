@@ -1,6 +1,7 @@
 import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { DEFAULT_ROUNDING_MODE } from "../math";
-import { getRoundingMode, loadConfig, StorageError } from "../storage.server";
+import { defaultRoundingMode } from "../utils/math";
+import { getRoundingMode, loadConfig } from "../server/storage/config-store.server";
+import { StorageError } from "../server/storage/storage-json.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const id = new URL(request.url).searchParams.get("config") ?? "";
@@ -19,7 +20,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       inventory: config.inventory,
       bonuses: config.bonuses,
       roundingMode:
-        roundingOverride ?? config.roundingMode ?? DEFAULT_ROUNDING_MODE,
+        roundingOverride ?? config.roundingMode ?? defaultRoundingMode,
     });
   } catch (error) {
     if (!(error instanceof StorageError)) throw error;

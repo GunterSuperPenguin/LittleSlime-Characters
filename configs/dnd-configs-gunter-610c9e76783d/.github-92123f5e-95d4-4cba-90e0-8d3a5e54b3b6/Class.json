@@ -1,0 +1,4764 @@
+[
+  {
+    "_id": {
+      "$oid": "5933207a28f09d99ad228e2e"
+    },
+    "slug": "fighter",
+    "name": "Воин",
+    "sort_order": 1,
+    "health_multiplier": 1.5,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 0,
+    "spell_slots": 0,
+    "casting_attribute": "intelligence",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {},
+    "abilities": [
+      {
+        "name": "Опытный воин",
+        "rich_description": "Получает +1 к мастерству каждого оружия."
+      },
+      {
+        "name": "Оценка",
+        "rich_description": "Бонусным действием сравнивает свою силу с силой цели. Наблюдая больше атак цели, узнаёт о ней больше."
+      },
+      {
+        "name": "Рывок",
+        "rich_description": "Раз в четыре хода атакует в выбранном направлении на длину хода. Поражает до трёх противников на пути."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в качестве оружия и брони."
+      }
+    ],
+    "spells": [
+      {
+        "_id": {
+          "$oid": "c8a73884460d0f6d97f2ef65"
+        },
+        "name": "Защитрезание",
+        "school": "abjuration",
+        "school_code": 0,
+        "level": 1,
+        "type": "forbidden",
+        "components": [],
+        "damage": 0,
+        "is_nature": false,
+        "rich_description": "Накладываете на себя или союзника щит, который имеет 100 хп против физ урона. До союзника должно быть меньше 4-х палок",
+        "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+      },
+      {
+        "_id": {
+          "$oid": "537f0e58e64d94b82f67255b"
+        },
+        "name": "Обрие",
+        "school": "none",
+        "school_code": 8,
+        "level": 0,
+        "type": "standard",
+        "components": [],
+        "damage": 0,
+        "is_nature": false,
+        "rich_description": "Возможность понимать и говорить с дикими и домашними животными",
+        "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+      }
+    ],
+    "branches": [
+      {
+        "slug": "path-of-the-blade",
+        "name": "Путь Клинка",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Отточка мастерства",
+                "rich_description": "Получает +1 к мастерству каждого оружия."
+              },
+              {
+                "name": "Дальность атаки",
+                "rich_description": "Рывок поражает до пяти противников."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Отточка мастерства",
+                "rich_description": "Получает +1 к мастерству каждого оружия."
+              },
+              {
+                "name": "Дальность атаки",
+                "rich_description": "Рывок поражает до семи противников."
+              },
+              {
+                "name": "Боевой стиль",
+                "rich_description": "Успешную полную мультиатаку можно завершить спецприёмом бесплатно."
+              },
+              {
+                "name": "Ускорение",
+                "rich_description": "Трижды за бой бонусным действием получает дополнительное действие на этот ход."
+              },
+              {
+                "name": "Нужда в оружии",
+                "rich_description": "Раз в пять ходов притягивает видимое бесхозное оружие или боеприпасы в пределах десяти палок. Может обратить дозвуковой снаряд на себя."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Отточка мастерства",
+                "rich_description": "Получает +2 к мастерству каждого оружия."
+              },
+              {
+                "name": "Дальность атаки",
+                "rich_description": "Рывок поражает до десяти противников."
+              },
+              {
+                "name": "Двойная атака",
+                "rich_description": "Может сразу повторить атаки рывка на обратном пути."
+              },
+              {
+                "name": "Твёрдая рука",
+                "rich_description": "Средняя и тяжёлая броня не конвертируют рубящий урон его оружия."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Отточка мастерства",
+                "rich_description": "Получает +2 к мастерству каждого оружия."
+              },
+              {
+                "name": "Дальность атаки",
+                "rich_description": "Число целей рывка больше не ограничено."
+              },
+              {
+                "name": "Превосходный воин",
+                "rich_description": "Критический результат броска атаки — 18–20."
+              },
+              {
+                "name": "Боевой дух",
+                "rich_description": "В начале своего хода восстанавливает 10% максимального ХП."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Отточка мастерства",
+                "rich_description": "Получает +3 к мастерству каждого оружия."
+              },
+              {
+                "name": "Непредсказуемый",
+                "rich_description": "Рывок допускает любую траекторию."
+              },
+              {
+                "name": "Вершина мастерства",
+                "rich_description": "Атаки в мультиатаке удаются при 10+. Промах не прерывает последовательность."
+              },
+              {
+                "name": "Идеальное лезвие",
+                "rich_description": "Раз за длинный отдых разрезает любую поверхность. То, что находится под ней, остаётся целым."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%BE%D0%B8%D0%BD/%D0%BF%D1%83%D1%82%D1%8C-%D0%BA%D0%BB%D0%B8%D0%BD%D0%BA%D0%B0"
+      },
+      {
+        "slug": "tactician",
+        "name": "Тактик",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Финт",
+                "rich_description": "Раз в три хода делает ложную атаку. Если её бросок выше половины блока цели, она получает −3 к боевым броскам против воина на ход, а воин проводит ответную атаку."
+              },
+              {
+                "name": "Контрудар",
+                "rich_description": "Если блок превысил атаку на 5+, может ответить без контрдействия сразу за первой атакой или нанести накопленные удары в конце вражеского хода. Предел вне своего хода — два контрудара."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Контрудар",
+                "rich_description": "Предел вне своего хода — четыре контрудара."
+              },
+              {
+                "name": "Шахматист",
+                "rich_description": "Раз в три хода бонусным действием узнаёт следующее действие цели проверкой интеллекта 18+."
+              },
+              {
+                "name": "Ахиллесова пята",
+                "rich_description": "Раз в пять ходов бонусным действием проверкой интеллекта 19+ узнаёт сопротивление цели выбранному виду урона."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Контрудар",
+                "rich_description": "Предел вне своего хода — шесть контрударов."
+              },
+              {
+                "name": "Приказ",
+                "rich_description": "Раз в пять ходов даёт приказ союзнику. Действия в его исполнение получают +5 к боевым броскам до конца хода."
+              },
+              {
+                "name": "Бывалый воин",
+                "rich_description": "Эффект мастерства удваивается."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Контрудар",
+                "rich_description": "Предел вне своего хода — восемь контрударов."
+              },
+              {
+                "name": "Блицкриг",
+                "rich_description": "Бросает инициативу с преимуществом. Первые пять ходов получает +7 к боевым броскам."
+              },
+              {
+                "name": "Своё поле боя",
+                "rich_description": "Если изучил местность до боя, бросает там ловкость, её навыки, восприятие и уворот с преимуществом."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Контрудар",
+                "rich_description": "Предел контрударов снимается."
+              },
+              {
+                "name": "Зеркало войны",
+                "rich_description": "Раз за длинный отдых проверкой интеллекта 24+ копирует любую атаку, включая заклинание, спецприём или внеклассовую способность. На следующем ходу может повторять её в пределах доступных действий."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%BE%D0%B8%D0%BD/%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D0%BA"
+      },
+      {
+        "slug": "arcane-warrior",
+        "name": "Магический Воин",
+        "tiers": [
+          {
+            "rank": 0,
+            "spells": [
+              {
+                "_id": {
+                  "$oid": "b225514fd77edcd632e82236"
+                },
+                "name": "Магическое оружие",
+                "school": "none",
+                "school_code": 8,
+                "level": 1,
+                "type": "standard",
+                "components": [],
+                "damage": 0,
+                "is_nature": false,
+                "rich_description": "Вы можете зачаровать свое оружие, увеличив его качество на 1 на 3 хода за 1 магическую пулю.",
+                "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 2,
+            "abilities": [
+              {
+                "name": "Раскрытие",
+                "rich_description": "Получает две пули и все заговоры."
+              },
+              {
+                "name": "Чары",
+                "rich_description": "За одну пулю повышает качество оружия на ступень на три хода."
+              }
+            ]
+          },
+          {
+            "rank": 1,
+            "spells": [
+              {
+                "_id": {
+                  "$oid": "5bff17e389932862d916d2f6"
+                },
+                "name": "Магический доспех",
+                "school": "none",
+                "school_code": 8,
+                "level": 1,
+                "type": "standard",
+                "components": [],
+                "damage": 0,
+                "is_nature": false,
+                "rich_description": "Вы можете зачаровать свою броню увеличив ее качество на 1 на 3 хода за 1 магическую пулю.",
+                "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 1,
+            "abilities": [
+              {
+                "name": "Раскрытие",
+                "rich_description": "Получает пулю и два слота. Открывает изучение первого круга."
+              },
+              {
+                "name": "Чары",
+                "rich_description": "За одну пулю повышает качество брони на ступень на три хода."
+              },
+              {
+                "name": "Боевая магия",
+                "rich_description": "Эффект заклинаний и заговоров для снаряжения, оружия и брони удваивается."
+              }
+            ]
+          },
+          {
+            "rank": 2,
+            "spells": [
+              {
+                "_id": {
+                  "$oid": "378aa3e073fc9f700e623f60"
+                },
+                "name": "Магический комплект",
+                "school": "none",
+                "school_code": 8,
+                "level": 1,
+                "type": "standard",
+                "components": [],
+                "damage": 0,
+                "is_nature": false,
+                "rich_description": "Вы можете зачаровать свою броню и оружие, увеличив их качество на 1 на 4 хода за 1 магическую пулю.",
+                "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2,
+            "abilities": [
+              {
+                "name": "Раскрытие",
+                "rich_description": "Получает две пули и два слота. Открывает изучение второго круга."
+              },
+              {
+                "name": "Чары",
+                "rich_description": "За одну пулю повышает качество всего комплекта экипировки на две ступени на пять ходов."
+              },
+              {
+                "name": "Магическое укрепление",
+                "rich_description": "Удваивает эффекты заклинаний и заговоров на физическое усиление, действия и собственный КД."
+              }
+            ]
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Раскрытие",
+                "rich_description": "Получает две пули и два слота. Открывает изучение третьего круга."
+              },
+              {
+                "name": "Мышечная память",
+                "rich_description": "Применяет заговоры бонусным действием."
+              },
+              {
+                "name": "Магическое искусство",
+                "rich_description": "Раз в четыре хода телепортируется в видимое свободное место в пределах 16 м (четырёх палок)."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 4,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 3,
+            "abilities": [
+              {
+                "name": "Раскрытие",
+                "rich_description": "Получает три пули и два слота. Открывает изучение четвёртого и пятого кругов."
+              },
+              {
+                "name": "Доминация",
+                "rich_description": "Успешная атака восстанавливает пулю. Предел — десять."
+              },
+              {
+                "name": "Идеальные чары",
+                "rich_description": "Заклинания и заговоры для снаряжения, оружия и брони дают эффект ×4."
+              }
+            ]
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%BE%D0%B8%D0%BD/%D0%BC%D0%B0%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9-%D0%B2%D0%BE%D0%B8%D0%BD"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%BE%D0%B8%D0%BD"
+  },
+  {
+    "_id": {
+      "$oid": "8cfe3fadad40ac2004b47d87"
+    },
+    "slug": "artificer",
+    "name": "Изобретатель",
+    "sort_order": 0,
+    "health_multiplier": 1.0,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 3,
+    "spell_slots": 0,
+    "casting_attribute": "intelligence",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {},
+    "abilities": [
+      {
+        "name": "Техномант",
+        "rich_description": "Начинает со всеми заговорами и тремя магическими пулями. Слотов нет. Может создавать магические устройства."
+      },
+      {
+        "name": "Артефактор",
+        "rich_description": "Может применить инфузию раз за два длинных отдыха. На предмете допустима одна инфузия."
+      },
+      {
+        "name": "Начинающий кузнец",
+        "rich_description": "Повышает предел качества при ковке снаряжения до плохого."
+      },
+      {
+        "name": "Начинающий алхимик",
+        "rich_description": "Может улучшать ресурсы до плохого качества."
+      },
+      {
+        "name": "Магические устройства",
+        "rich_description": "Изготовление требует времени и материалов по правилам мастера. Для стандартного качества нужны соответствующие детали. Упрощение одной детали снижает качество устройства и ухудшает его работу."
+      },
+      {
+        "name": "Компоненты",
+        "rich_description": "Для магии нужны только материальные компоненты."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Определяет качество сырья, механизмов и простых магических компонентов."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "blacksmith",
+        "name": "Кузнец",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Улучшение ковки",
+                "rich_description": "Может ковать снаряжение стандартного качества."
+              },
+              {
+                "name": "Кулаки из стали",
+                "rich_description": "Может блокировать руками. Их тяжёлый КД равен половине телосложения."
+              },
+              {
+                "name": "Дитё кузни",
+                "rich_description": "Проверкой силы 24+ делает из слитка фамильяра-конструкта для бытовой помощи."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Улучшение ковки",
+                "rich_description": "Может ковать снаряжение высокого качества."
+              },
+              {
+                "name": "Бастион",
+                "rich_description": "Раз за длинный отдых удваивает КД собственной брони на три хода."
+              },
+              {
+                "name": "Крушитель",
+                "rich_description": "Раз за длинный отдых удваивает урон своего оружия на три хода."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              },
+              "forging": {
+                "value": 0,
+                "roll": 1
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Улучшение ковки",
+                "rich_description": "Может ковать снаряжение великолепного качества."
+              },
+              {
+                "name": "Всегда на готове",
+                "rich_description": "Раз за длинный отдых мгновенно куёт в бою оружие или броню для себя либо одного согласного существа. Нужны материалы, а изделие держится до конца боя."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "forging": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Улучшение ковки",
+                "rich_description": "Может ковать снаряжение мастерского качества."
+              },
+              {
+                "name": "Страж",
+                "rich_description": "При вражеской атаке может атаковать противника в пределах длины хода без траты контрдействия."
+              },
+              {
+                "name": "Эксперт",
+                "rich_description": "Качество инструментов больше не ограничивает качество ковки и крафта."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "forging": {
+                "value": 0,
+                "roll": 3
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Улучшение ковки",
+                "rich_description": "Может ковать снаряжение мифического качества."
+              },
+              {
+                "name": "Великое творение",
+                "rich_description": "Бастион и Крушитель дают множитель ×4 на семь ходов."
+              },
+              {
+                "name": "Золотые руки",
+                "rich_description": "Руки заменяют инструменты мифического качества."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 3,
+                "roll": 0
+              },
+              "forging": {
+                "value": 0,
+                "roll": 5
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B8%D0%B7%D0%BE%D0%B1%D1%80%D0%B5%D1%82%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86"
+      },
+      {
+        "slug": "alchemist",
+        "name": "Алхимик",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Улучшение алхимии",
+                "rich_description": "Улучшает ресурсы до стандартного качества. Требуются лаборатория малого размера или больше и бросок зельеварения 17+."
+              },
+              {
+                "name": "Знание тела",
+                "rich_description": "Проверки медицины идут с преимуществом."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 1
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Улучшение алхимии",
+                "rich_description": "Улучшает ресурсы до высокого качества в малой или более крупной лаборатории при зельеварении 19+."
+              },
+              {
+                "name": "Химозник",
+                "rich_description": "Получает +5 к проверкам против ядов, отравления и кислот."
+              },
+              {
+                "name": "Выработка",
+                "rich_description": "Выпитые алхимиком зелья действуют как на одну ступень качественнее."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Улучшение алхимии",
+                "rich_description": "Улучшает ресурсы до великолепного качества в средней или более крупной лаборатории при зельеварении 25+."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 4
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Улучшение алхимии",
+                "rich_description": "Улучшает ресурсы до мастерского качества в большой или более крупной лаборатории при зельеварении 35+."
+              },
+              {
+                "name": "Экономия",
+                "rich_description": "Каждое третье изготовление, варка или ковка может стоить половину материалов. Также действует, если с последнего изготовления прошло больше десяти длинных отдыхов."
+              },
+              {
+                "name": "Иммунитет",
+                "rich_description": "Не получает урон от ядов, кислот, токсинов и болезней."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 6
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Улучшение алхимии",
+                "rich_description": "Улучшает ресурсы до мифического качества в огромной лаборатории при зельеварении 46+."
+              },
+              {
+                "name": "Преобразование",
+                "rich_description": "Касанием превращает ресурс в ингредиент мастерского качества."
+              },
+              {
+                "name": "Чутьё",
+                "rich_description": "Знает, где находятся ингредиенты на текущем плане."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 6
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B8%D0%B7%D0%BE%D0%B1%D1%80%D0%B5%D1%82%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/%D0%B0%D0%BB%D1%85%D0%B8%D0%BC%D0%B8%D0%BA"
+      },
+      {
+        "slug": "magical-technician",
+        "name": "Магический Техник",
+        "tiers": [
+          {
+            "rank": 0,
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 2,
+            "abilities": [
+              {
+                "name": "Синтез",
+                "rich_description": "Получает две пули и доступ к изучению первого круга."
+              }
+            ]
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Синтез",
+                "rich_description": "Получает пулю и доступ к изучению второго круга."
+              },
+              {
+                "name": "Наделение",
+                "rich_description": "Лимит инфузий — две."
+              },
+              {
+                "name": "Экстренные меры",
+                "rich_description": "Может ударом отремонтировать собственное изделие при броске крафта 17+."
+              },
+              {
+                "name": "Накопление",
+                "rich_description": "Раз за длинный отдых готовит три заряда одного заклинания для одновременного применения."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 1
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Синтез",
+                "rich_description": "Получает пулю и доступ к изучению третьего круга."
+              },
+              {
+                "name": "Внутренняя циркуляция",
+                "rich_description": "Раз за короткий отдых касанием накладывает известную инфузию на предмет или согласное существо во время боя. Инфузия действует три хода."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 1
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Синтез",
+                "rich_description": "Получает пулю и доступ к изучению четвёртого и пятого кругов."
+              },
+              {
+                "name": "Наделение",
+                "rich_description": "Лимит инфузий — четыре."
+              },
+              {
+                "name": "Изъятие",
+                "rich_description": "Раз за длинный отдых снимает инфузию с предмета или переносит её на другой."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 1
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 1,
+            "abilities": [
+              {
+                "name": "Синтез",
+                "rich_description": "Получает пулю и доступ к изучению шестого и седьмого кругов."
+              },
+              {
+                "name": "Наделение",
+                "rich_description": "Лимита инфузий больше нет."
+              },
+              {
+                "name": "Гений",
+                "rich_description": "Создание и наложение инфузий не требуют времени."
+              }
+            ]
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B8%D0%B7%D0%BE%D0%B1%D1%80%D0%B5%D1%82%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/%D0%BC%D0%B0%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9-%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B8%D0%B7%D0%BE%D0%B1%D1%80%D0%B5%D1%82%D0%B0%D1%82%D0%B5%D0%BB%D1%8C"
+  },
+  {
+    "_id": {
+      "$oid": "171276dec50eab8814dc9c76"
+    },
+    "slug": "ranger",
+    "name": "Рейнджер",
+    "sort_order": 5,
+    "health_multiplier": 1.2,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 0,
+    "spell_slots": 0,
+    "casting_attribute": "intelligence",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {
+      "survival": {
+        "value": 0,
+        "roll": 1
+      },
+      "investigation": {
+        "value": 0,
+        "roll": 2
+      }
+    },
+    "abilities": [
+      {
+        "name": "Мастер выживания",
+        "rich_description": "Получает +1 к броскам выживания."
+      },
+      {
+        "name": "Дедукция",
+        "rich_description": "Получает +2 к броскам расследования."
+      },
+      {
+        "name": "Стрелок",
+        "rich_description": "Получает +2 к броскам атаки дальнобойным оружием."
+      },
+      {
+        "name": "Зоркий глаз",
+        "rich_description": "Раз за короткий отдых тратит действие на прицеливание и получает +6 к проверке восприятия в следующем действии."
+      },
+      {
+        "name": "Маскировка",
+        "rich_description": "Заранее собранные материалы позволяют замаскировать себя или другое существо. Маскировка даёт +3 к проверкам скрытности до отдыха."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в дальнобойном вооружении и принадлежностях для маскировки."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "trackers",
+        "name": "Следопыт",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Зрячий",
+                "rich_description": "Вы пассивно видите все следы."
+              }
+            ],
+            "stat_modifiers": {
+              "perception": {
+                "value": 1,
+                "roll": 0
+              },
+              "investigation": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Высокий болевой порог",
+                "rich_description": "Вы можете раз в бой уменьшить урон атаки по вам вдвое."
+              },
+              {
+                "name": "Словно пёрышкоион",
+                "rich_description": "Вы можете сделать свои шаги бесшумными вплоть до своей первой атаки раз в бой, также шаги не будут оставлять следов."
+              }
+            ],
+            "stat_modifiers": {
+              "perception": {
+                "value": 1,
+                "roll": 0
+              },
+              "investigation": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Залп",
+                "rich_description": "Вы можете накрыть дальнобойными атаками зону радиусом 4 метра(1 палка) на расстоянии от 8 метров(10 палок) до 52 метров(13 палок) раз в короткий отдых. Нужно 50 снарядов."
+              }
+            ],
+            "stat_modifiers": {
+              "perception": {
+                "value": 2,
+                "roll": 0
+              },
+              "investigation": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Наблюдение",
+                "rich_description": "Если вы будучи скрытым заметите, что вашего союзника атаковали, вы можете сразу понять откуда была произведена атака и превентивно нанести 3 атаки дальнобойным оружием без инициатив раз в короткий отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "perception": {
+                "value": 2,
+                "roll": 0
+              },
+              "investigation": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "perception": {
+                "value": 3,
+                "roll": 0
+              },
+              "investigation": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D1%80%D0%B5%D0%B9%D0%BD%D0%B4%D0%B6%D0%B5%D1%80/%D1%81%D0%BB%D0%B5%D0%B4%D0%BE%D0%BF%D1%8B%D1%82"
+      },
+      {
+        "slug": "hunter",
+        "name": "Охотник",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Выстрел из засады",
+                "rich_description": "Вы наносите 2х урон, стреляя из засады."
+              },
+              {
+                "name": "Дополнительная атака",
+                "rich_description": "Вы можете раз в бой совершить две атаки вместо одной за действие."
+              }
+            ],
+            "stat_modifiers": {
+              "stealth": {
+                "value": 1,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Топовая завеса",
+                "rich_description": "Вы можете за короткий отдых создать укрытие, которое полностью скроет вас и ваш отряд вместе с снаряжением."
+              },
+              {
+                "name": "Стрелок",
+                "rich_description": "Вы получаете +3 к роллу во время атаки дальнобойным оружием."
+              }
+            ],
+            "stat_modifiers": {
+              "stealth": {
+                "value": 1,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Дикие чувства",
+                "rich_description": "Только по звуку вы можете точно понять, где находится существо или объект, и атаковать без помех."
+              }
+            ],
+            "stat_modifiers": {
+              "stealth": {
+                "value": 2,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Вихревые атаки",
+                "rich_description": "Вы можете запускать стрелы или иные дальнобойные атаки по изогнутым траекториям."
+              }
+            ],
+            "stat_modifiers": {
+              "stealth": {
+                "value": 2,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Стрелок",
+                "rich_description": "Вы получаете +5 к роллу во время атаки дальнобойным оружием."
+              }
+            ],
+            "stat_modifiers": {
+              "stealth": {
+                "value": 3,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D1%80%D0%B5%D0%B9%D0%BD%D0%B4%D0%B6%D0%B5%D1%80/%D0%BE%D1%85%D0%BE%D1%82%D0%BD%D0%B8%D0%BA"
+      },
+      {
+        "slug": "magic-sniffer",
+        "name": "Магический Нюхач",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Потусторонний",
+                "rich_description": "Вы пассивно ощущаете нахождение магических предметов и порталов, если они были использованы недавно."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Теневой взор",
+                "rich_description": "Вы получаете тёмное зрение и пассивное видение невидимого."
+              },
+              {
+                "name": "Практика",
+                "rich_description": "Вы можете накладывать заговоры на снаряды вашего дальнобойного оружия."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Ускорение",
+                "rich_description": "Вы можете наложить ускорение на 3 снаряда дальнобойного оружия, после этого во время атаки они будут иметь сверхзвуковую скорость и соответственно повышенный урон (х2). Доступно раз в длинный отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 1
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Чувство магии",
+                "rich_description": "Вы можете точно узнать, где, кто и когда наложил на тот или иной объект заклинания, включая инфузию."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 1
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 1
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D1%80%D0%B5%D0%B9%D0%BD%D0%B4%D0%B6%D0%B5%D1%80/%D0%BC%D0%B0%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9-%D0%BD%D1%8E%D1%85%D0%B0%D1%87"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D1%80%D0%B5%D0%B9%D0%BD%D0%B4%D0%B6%D0%B5%D1%80"
+  },
+  {
+    "_id": {
+      "$oid": "0801740a32ae4ddece839156"
+    },
+    "slug": "rogue",
+    "name": "Плут",
+    "sort_order": 11,
+    "health_multiplier": 1.0,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 0,
+    "spell_slots": 0,
+    "casting_attribute": "intelligence",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {
+      "acrobatics": {
+        "value": 0,
+        "roll": 2
+      },
+      "deception": {
+        "value": 0,
+        "roll": 2
+      }
+    },
+    "abilities": [
+      {
+        "name": "Спиногрыз",
+        "rich_description": "Удар в спину оружием ближнего боя наносит двойной урон, а из скрытности — тройной. Срабатывает один раз на цель за бой."
+      },
+      {
+        "name": "Паркур",
+        "rich_description": "Получает +2 к броскам акробатики."
+      },
+      {
+        "name": "Аферист",
+        "rich_description": "Получает +2 к броскам обмана."
+      },
+      {
+        "name": "Грязная игра",
+        "rich_description": "Получает +2 ко всем броскам ночью вне освещённых зон и в темноте."
+      },
+      {
+        "name": "Сам себе отмычка",
+        "rich_description": "Проверки взлома идут с преимуществом и обходятся без инструментов."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в ценностях и снаряжении для скрытных убийств и передвижения."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "shadow",
+        "name": "Тень",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Опыт тени",
+                "rich_description": "При ролле на восприятие >10 можно определить качество скрытного места. У вас так же нет дебаффов к восприятию в темноте."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Объятия теней",
+                "rich_description": "Вы получаете +2 к роллу на любые действия на скрытность и ловкость в темноте."
+              },
+              {
+                "name": "Опыт тени",
+                "rich_description": "При ролле на восприятие >10 можно определить качество скрытного места. У вас так же нет дебаффов к восприятию в темноте."
+              },
+              {
+                "name": "Тёмная форма",
+                "rich_description": "Вы можете 1 раз за короткий отдых сгустить темноту вокруг себя на короткий срок(примерно час). Скорость в темноте х3. Сбрасывается при атаке по вам, нивелирует урон."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Самотень",
+                "rich_description": "Вы можете 1 раза в длинный отдых за действие уйти в скрытность с преимуществом."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Тёмная форма",
+                "rich_description": "Вы можете 3 раз за короткий отдых сгустить темноту вокруг себя на короткий срок(примерно час). Скорость в темноте х4. Сбрасывается при атаке по вам, нивелирует урон."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 4,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Объятия теней",
+                "rich_description": "Вы получаете +3 к роллу на любые действия на скрытность и ловкость в темноте."
+              },
+              {
+                "name": "Идеальное чувство",
+                "rich_description": "Вы можете совершать атаки будучи ослеплёнными или со завязанными глазами, ориентируясь на слух. Если противник хочет от вас скрыться в этом состоянии, то он кидает помеху на скрытность."
+              },
+              {
+                "name": "Самотень",
+                "rich_description": "Вы можете 4 раза в длинный отдых за контрдействие уйти в скрытность с преимуществом."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 5,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%BB%D1%83%D1%82/%D1%82%D0%B5%D0%BD%D1%8C"
+      },
+      {
+        "slug": "assassin",
+        "name": "Ассасин",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Яды",
+                "rich_description": "Общий ролл на создание ядов +1."
+              },
+              {
+                "name": "Крыса",
+                "rich_description": "Удары в спину наносят х2 урона, удар из скрытности х1.5 урона. При совокупности вы наносите в спину из скрытности х3.5 урона."
+              },
+              {
+                "name": "Грязный прием",
+                "rich_description": "Вы можете 2 раза за короткий отдых нанести оглушение противнику."
+              }
+            ],
+            "stat_modifiers": {
+              "acrobatics": {
+                "value": 1,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 1
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Объятия теней",
+                "rich_description": "Вы получаете +2 к роллу на любые действия на скрытность в темноте. Вы получаете +1 к роллу атаки из скрытности."
+              },
+              {
+                "name": "Точный удар",
+                "rich_description": "Вы можете 2 раза за короткий отдых нанести гарантированный критический удар."
+              },
+              {
+                "name": "Ловкий шаг",
+                "rich_description": "Если ролл уворота превосходит ролл атаки >5, вы можете зайти за спину атакующему в процессе уворота."
+              }
+            ],
+            "stat_modifiers": {
+              "acrobatics": {
+                "value": 1,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 1
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Яды",
+                "rich_description": "Общий ролл на создание ядов +3."
+              },
+              {
+                "name": "Грязный прием",
+                "rich_description": "Вы можете 3 раза за короткий отдых нанести оглушение противнику."
+              },
+              {
+                "name": "Вкус смерти",
+                "rich_description": "Можете распознать есть ли в еде или в напитке яд по вкусу (желательно после этого прочистить желудок)."
+              }
+            ],
+            "stat_modifiers": {
+              "acrobatics": {
+                "value": 2,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Точный удар",
+                "rich_description": "Вы можете 4 раза за короткий отдых нанести гарантированный критический удар."
+              },
+              {
+                "name": "Крыса",
+                "rich_description": "дары в спину наносят х2.5 урона, удар из скрытности х2 урона. При совокупности вы наносите в спину из скрытности х4.5 урона."
+              }
+            ],
+            "stat_modifiers": {
+              "acrobatics": {
+                "value": 2,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Яды",
+                "rich_description": "Общий ролл на создание ядов +4."
+              },
+              {
+                "name": "Ловкий шаг",
+                "rich_description": "Если ролл уворота превосходит ролл атаки >3, вы можете зайти за спину атакующему в процессе уворота."
+              },
+              {
+                "name": "Грязный прием",
+                "rich_description": "Вы можете 5 раз за короткий отдых нанести оглушение противнику."
+              }
+            ],
+            "stat_modifiers": {
+              "acrobatics": {
+                "value": 3,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              },
+              "brewing": {
+                "value": 0,
+                "roll": 3
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%BB%D1%83%D1%82/%D0%B0%D1%81%D1%81%D0%B0%D1%81%D0%B8%D0%BD"
+      },
+      {
+        "slug": "criminal-mastermind",
+        "name": "Криминальный Гений",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Чуйка вора",
+                "rich_description": "Вы получаете +3 к роллу на проницательность. И с большей вероятностью можете понять, относится, ли это существо к криминальному миру."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Коррупция",
+                "rich_description": "Вы получаете +2 к роллу на подкуп других существ."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Фальшивомонетничество",
+                "rich_description": "Вы может из глины и металлической пыли сделать неотличимую от реальной монету, без необходимых инструментов."
+              },
+              {
+                "name": "Ложная личность",
+                "rich_description": "Вы получаете +3 к обману при попытке выдать себя или союзника за другого персонажа."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Чуйка вора",
+                "rich_description": "Вы получаете +4 к роллу на проницательность."
+              },
+              {
+                "name": "Коррупция",
+                "rich_description": "Вы получаете +4 к роллу на подкуп других существ."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Чуйка вора",
+                "rich_description": "Вы получаете +5 к роллу и преимущество на проницательность."
+              },
+              {
+                "name": "Коррупция",
+                "rich_description": "Вы получаете +5 к роллу и преимущество на подкуп других существ."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%BB%D1%83%D1%82/%D0%BA%D1%80%D0%B8%D0%BC%D0%B8%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9-%D0%B3%D0%B5%D0%BD%D0%B8%D0%B9"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%BB%D1%83%D1%82"
+  },
+  {
+    "_id": {
+      "$oid": "ca4f71389dc9f73204555bee"
+    },
+    "slug": "cleric",
+    "name": "Жрец",
+    "sort_order": 8,
+    "health_multiplier": 1.0,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 4,
+    "spell_slots": 2,
+    "casting_attribute": "wisdom",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {},
+    "abilities": [
+      {
+        "name": "Божественное дарование",
+        "rich_description": "Начинает с четырёх пуль, двух слотов и двух заклинаний до первого круга включительно на выбор."
+      },
+      {
+        "name": "Покорённая сила",
+        "rich_description": "Иммунен к урону, связанному с его религией."
+      },
+      {
+        "name": "Верное служение",
+        "rich_description": "Нарушение догм лишает жреца сил. Чтобы вернуть их, нужно искупить проступок поступками, одобряемыми верой."
+      },
+      {
+        "name": "Кара",
+        "rich_description": "За три пули и бросок мудрости 15+ поражает указанную оружием цель в пределах пяти ходов передвижения. Нужен доступ к открытому небу. Удар наносит 250 чистого божественного урона плюс урон оружия. Вид кары можно согласовать с мастером."
+      },
+      {
+        "name": "Анафема",
+        "rich_description": "Трижды за длинный отдых зачаровывает своё оружие на три атаки. За каждые 10 мудрости урон повышается на 50%. Эффект пропадает, если оружие попадает в чужие руки."
+      },
+      {
+        "name": "Божественные заклинания",
+        "rich_description": "Заклинания жреца приобретают свойство божественного урона. Тип урона его религии ими не добавляется."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в предметах, связанных с религией и божествами."
+      }
+    ],
+    "spells": [
+      {
+        "_id": {
+          "$oid": "5b909674a9f730866d9e485d"
+        },
+        "name": "Smite",
+        "school": "none",
+        "school_code": 8,
+        "level": 1,
+        "type": "standard",
+        "components": [],
+        "damage": 250,
+        "is_nature": false,
+        "rich_description": "Вы взываете к своему богу и просите его разверзнуть небеса и лично дать по лбу кому-то. Наносит 250 божественного урона вашим оружием, требует 3 магические пули.",
+        "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+      }
+    ],
+    "branches": [
+      {
+        "slug": "salvation-of-body-and-soul",
+        "name": "Спасение Души и Тела",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Спаси да помоги",
+                "rich_description": "Вы получаете заклинание золотой обет и можете его кастовать раз в длинный отдых"
+              },
+              {
+                "name": "Благословлённый очаг",
+                "rich_description": "Вы можете раз в длинных отдых создать безопасную зону с божественной силой на время длинного отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Возврат души",
+                "rich_description": "Вы получаете заклинание возрождение и можете его кастовать раз в длинный отдых"
+              },
+              {
+                "name": "Небесная пища",
+                "rich_description": "Вы можете раз в 3 длинного отдыха создать малый пир из кучи вкусной пищи."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Гнев порядка",
+                "rich_description": "Вы можете раз в длинный отдых ударом оружия с анафемой наложить проклятие на существо."
+              },
+              {
+                "name": "Божий щит",
+                "rich_description": "Вы получаете заклинание магическая защита и можете кастовать его раз в длинный отдых."
+              },
+              {
+                "name": "Оберег",
+                "rich_description": "Вы раз в 2 длинных отдыха даравать себе и своим союзникам 25 временного КД, оно исчезает после пробития общего КД союзника."
+              }
+            ],
+            "spells": [
+              {
+                "_id": {
+                  "$oid": "e8dc69c78c6ace88c0396b06"
+                },
+                "name": "Магическая защита",
+                "school": "abjuration",
+                "school_code": 0,
+                "level": 2,
+                "type": "secret",
+                "components": [],
+                "damage": 0,
+                "is_nature": false,
+                "rich_description": "Вы кастуете повышение КД +50 физ или +100 элементального на себя или на выбранного союзника (на 3 хода). Союзник должен быть на расстоянии до 3-х палок.",
+                "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Не тут-то было",
+                "rich_description": "Если вы или союзник получает урон на расстоянии до 20 метров, то вы можете выдать ему или себе раз в длинный отдых сопротивление этому виду урона."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "body_type": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B6%D1%80%D0%B5%D1%86/%D1%81%D0%BF%D0%B0%D1%81%D0%B5%D0%BD%D0%B8%D0%B5-%D0%B4%D1%83%D1%88%D0%B8-%D0%B8-%D1%82%D0%B5%D0%BB%D0%B0"
+      },
+      {
+        "slug": "divine-miracles",
+        "name": "Чудеса Богов",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Боже, исцели",
+                "rich_description": "Любой каст хила, дает всем союзникам 25% эффекта заклинания"
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 1,
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Божественное вмешательство",
+                "rich_description": "Вы можете раз в длинный отдых воззвать к своему божеству в момент беды и описать ему свою проблему, после божество может на определённую часть решить ваши проблемы, но проблема должна быть весомой кидаете ролл 100."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Воодушевление битвы",
+                "rich_description": "В вашем первом ходу за действие вы можете атаковать 3 раза."
+              },
+              {
+                "name": "Воплощение битвы",
+                "rich_description": "Вы можете раз в бой даровать себе или одному существу сопротивление от одного типа урона."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 3,
+            "magic_bullet_modifier": 3
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B6%D1%80%D0%B5%D1%86/%D1%87%D1%83%D0%B4%D0%B5%D1%81%D0%B0-%D0%B1%D0%BE%D0%B3%D0%BE%D0%B2"
+      },
+      {
+        "slug": "wordbearer",
+        "name": "Несущий Слово",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Святое слово",
+                "rich_description": "Вы можете раз в длинный отдых изгнать всю нежить в радиусе 20 метров."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Приди же, ангел",
+                "rich_description": "Вы можете раз в длинный отдых призвать небожителя."
+              },
+              {
+                "name": "Магическое накопление",
+                "rich_description": "Вы можете заранее подготовить до 3 зарядов одного заклинания на один каст. Перезарядка 1 длинный отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Даруй мне силу",
+                "rich_description": "Вы получаете на 10 ходов силу своего божества(опред. кол-во за кампейн)"
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B6%D1%80%D0%B5%D1%86/%D0%BD%D0%B5%D1%81%D1%83%D1%89%D0%B8%D0%B9-%D1%81%D0%BB%D0%BE%D0%B2%D0%BE"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B6%D1%80%D0%B5%D1%86"
+  },
+  {
+    "_id": {
+      "$oid": "3b1759fdf5d5c8156b48fe52"
+    },
+    "slug": "mage",
+    "name": "Маг",
+    "sort_order": 6,
+    "health_multiplier": 0.5,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 5,
+    "spell_slots": 5,
+    "casting_attribute": "intelligence",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {},
+    "abilities": [
+      {
+        "name": "Магическая триада",
+        "rich_description": "Выбирает школу магии для заклинаний."
+      },
+      {
+        "name": "Багаж знаний",
+        "rich_description": "Нужен магический источник, чтобы записывать заклинания и менять подготовленную колоду на отдыхе. Без него нельзя пополнять знания или менять колоду."
+      },
+      {
+        "name": "Знания магии",
+        "rich_description": "Получает пять пуль, пять слотов и все заклинания до второго круга включительно."
+      },
+      {
+        "name": "Хрупкость",
+        "rich_description": "Штрафы брони утраиваются."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в магическом снаряжении и катализаторах."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "world-shaper",
+        "name": "Преобразователь Мира",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Концентрация",
+                "rich_description": "При ролле на восприятие >10 можно определить качество скрытного места. У вас так же нет дебаффов к восприятию в темноте."
+              },
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 3-го уровня."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Экономия",
+                "rich_description": "Вы можете раз в длинный отдых кастануть 1 заклинание за половину пуль."
+              },
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 4-го уровня."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Безумец",
+                "rich_description": "Вы можете раз в короткий отдых кастануть с помехой одно неподготовленное заклинание из доступных."
+              },
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 6-го уровня."
+              },
+              {
+                "name": "Концентрация",
+                "rich_description": "Можете вложить в заклинание в 2 раза больше пуль и усилить в столько же раз(можно усилить только одну часть каста, например только урон или только радиус) раз в короткий отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Острый взгляд",
+                "rich_description": "Вы можете запомнить заклинание, просто увидев его. Лимит - 2."
+              },
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 8-го уровня."
+              },
+              {
+                "name": "Экономия",
+                "rich_description": "Вы можете раз в длинный отдых кастануть 2 заклинания за половину пуль."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 4
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Концентрация",
+                "rich_description": "Можете вложить в заклинание в 3 раза больше пуль и усилить в столько же раз(можно усилить только одну часть каста, например только урон или только радиус) раз в короткий отдых."
+              },
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 5
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BC%D0%B0%D0%B3/%D0%BF%D1%80%D0%B5%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C-%D0%BC%D0%B8%D1%80%D0%B0"
+      },
+      {
+        "slug": "ascension",
+        "name": "Вознесение",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 3-го уровня."
+              }
+            ],
+            "spells": [
+              {
+                "_id": {
+                  "$oid": "970e941be84ada6b2d53ff6b"
+                },
+                "name": "Магическое усиление",
+                "school": "none",
+                "school_code": 8,
+                "level": 3,
+                "type": "standard",
+                "components": [],
+                "damage": 0,
+                "is_nature": false,
+                "rich_description": "За 3 магические пули вы получаете +5 к силе, +5 к ловкости, +30 к КД, +100% макс хп(после окончания убавляется до 100%) на 3 хода.",
+                "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 4-го уровня."
+              },
+              {
+                "name": "Бывший препод",
+                "rich_description": "Вы можете выбрать две школы одновременно, баффы и дебаффы суммируются."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 4
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 6-го уровня."
+              },
+              {
+                "name": "Йода",
+                "rich_description": "Ваши руки теперь являются аналогом посоха стандартного качества."
+              }
+            ],
+            "spells": [
+              {
+                "_id": {
+                  "$oid": "8ec7e1da86375a4308b420ef"
+                },
+                "name": "Магическое усиление",
+                "school": "none",
+                "school_code": 8,
+                "level": 3,
+                "type": "standard",
+                "components": [],
+                "damage": 0,
+                "is_nature": false,
+                "rich_description": "За 3 магических пули вы получаете +15 к силе, +15 к ловкости, +70 к КД, +300% макс хп(после окончания убавляется до 100%) на 3 хода.",
+                "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 4
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 8-го уровня."
+              },
+              {
+                "name": "Апофеоз мастерства",
+                "rich_description": "Все заклинания 1-го уровня становятся заговорами."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 5
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 5
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BC%D0%B0%D0%B3/%D0%B2%D0%BE%D0%B7%D0%BD%D0%B5%D1%81%D0%B5%D0%BD%D0%B8%D0%B5"
+      },
+      {
+        "slug": "immortality",
+        "name": "Бессмертие",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 3-го уровня."
+              }
+            ],
+            "spells": [
+              {
+                "_id": {
+                  "$oid": "092d37ea073a1694fcb2c469"
+                },
+                "name": "Отрицание смерти",
+                "school": "none",
+                "school_code": 8,
+                "level": 3,
+                "type": "standard",
+                "components": [],
+                "damage": 0,
+                "is_nature": false,
+                "rich_description": "За 3 магических пули вы может наложить на себя или другого каст, при снижении ХП ниже нуля до -100%. После преодоления данного парога аннулирует весь урон и оставляет 1 хп.",
+                "source_url": "https://sites.google.com/view/rulesdndgunter/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B"
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 4-го уровня."
+              },
+              {
+                "name": "Астральная проекция",
+                "rich_description": "Ваша душа может покидать тело тратя одно действие и может вселяться в предметы и трупы."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 6-го уровня."
+              },
+              {
+                "name": "Поглощение жизни",
+                "rich_description": "Все магические атаки приобретают силу вампиризма, возвращая вам 10% нанесенного урона."
+              },
+              {
+                "name": "Ясность мыслей",
+                "rich_description": "Заклинания с концентрацией теперь можно кастовать без последней."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 8-го уровня."
+              },
+              {
+                "name": "Поглощение жизни",
+                "rich_description": "Все магические атаки приобретают силу вампиризма, возвращая вам 25% нанесенного урона."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 4
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания."
+              },
+              {
+                "name": "Не всё так просто",
+                "rich_description": "После смерти вы можете воскреснуть, если найдёте целое тело с слабым рассудком в радиусе километра."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 5
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BC%D0%B0%D0%B3/%D0%B1%D0%B5%D1%81%D1%81%D0%BC%D0%B5%D1%80%D1%82%D0%B8%D0%B5"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BC%D0%B0%D0%B3"
+  },
+  {
+    "_id": {
+      "$oid": "a0f428f6c03bfbf128a62cbe"
+    },
+    "slug": "oathbreaker",
+    "name": "Клятвопреступник",
+    "sort_order": 10,
+    "health_multiplier": 1.7,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 0,
+    "spell_slots": 0,
+    "casting_attribute": "wisdom",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {},
+    "abilities": [
+      {
+        "name": "Жажда мести",
+        "rich_description": "Переходит в критическое состояние только при здоровье −25% от максимального."
+      },
+      {
+        "name": "Антимаг",
+        "rich_description": "Получаемый магический урон снижен на 10%."
+      },
+      {
+        "name": "Чистильщик",
+        "rich_description": "Против существ, связанных с магией или религией, получает +3 к инициативе и +2 к атакам."
+      },
+      {
+        "name": "Дар тёмных сил",
+        "rich_description": "Четырежды за длинный отдых зачаровывает своё оружие на три атаки. За каждые 10 мудрости урон растёт на 15%. Эффект прекращается в чужих руках."
+      },
+      {
+        "name": "Проклятье",
+        "rich_description": "Не может применять заклинания, заговоры, молитвы, свитки и аналогичные способы обращения к магии или божественным силам."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в простых магических компонентах и снаряжении, связанном с проклятиями и антимагией."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "god-fighter",
+        "name": "Борец с Богами",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Раш",
+                "rich_description": "Вы получаете +1 к ролу атаки за каждого убитого врага вашей идеи/веры за бой. Лимит - 3."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Раш",
+                "rich_description": "Вы получаете +1 к ролу атаки за каждого убитого врага вашей идеи/веры за бой. Лимит - 4."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Блокада",
+                "rich_description": "Вы можете раз в длинный отдых запретить существу делать любые магические действия и кастовать на 5 ходов."
+              },
+              {
+                "name": "Выслеживание",
+                "rich_description": "Вы можете раз в длинный отдых отследить где находятся верующие и магические существа."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Раш",
+                "rich_description": "Вы получаете +1 к ролу атаки за каждого убитого врага вашей идеи/веры за бой. Лимит - 6."
+              },
+              {
+                "name": "Отражение",
+                "rich_description": "Вы можете отразить любую магическую атаку. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Раш",
+                "rich_description": "Вы получаете +1 к ролу атаки за каждого убитого врага вашей идеи/веры за бой. Лимит - 8. Накапливается до тех пор пока вы не уйдёте в нокаут."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BB%D1%8F%D1%82%D0%B2%D0%BE%D0%BF%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BD%D0%B8%D0%BA/%D0%B1%D0%BE%D1%80%D0%B5%D1%86-%D1%81-%D0%B1%D0%BE%D0%B3%D0%B0%D0%BC%D0%B8"
+      },
+      {
+        "slug": "enlightener",
+        "name": "Просветитель",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Разнёс логикой",
+                "rich_description": "Вы можете 2 раза за длинный отдых наложить -2 к роллу у магического существа на 2 хода."
+              },
+              {
+                "name": "Проклятое оружие",
+                "rich_description": "Можете наложить анти магическую и антирелигиозную силу на любое оружие и превратить его в проклятое, увеличив его урон на 20% за каждые 10 вашей мудрости. Условия создания эффекта проклятого оружия предопределяется дм’ом. Не может быть более 1 проклятого оружия, при поломке или утере оружия, паладин может создать новое лишь через неделю."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Разнёс логикой",
+                "rich_description": "Вы можете 2 раза за длинный отдых наложить -4 к роллу у магического существа на 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Разнёс логикой",
+                "rich_description": "Вы можете 3 раза за длинный отдых наложить -5 к роллу у магического существа на 4 хода."
+              },
+              {
+                "name": "Опровержение",
+                "rich_description": "Вы раз в 3 длинных отдыха можете влить в разум одного существа триллион фактов, которые доказывают, что его божества не существует либо все его действия, связанные с магией губили его рассудок - верующее существо теряет баффы веры, магическое существо впадает в ступор на 3 хода + все получают 2 безумия и 100 ментального урона."
+              },
+              {
+                "name": "Проклятое оружие",
+                "rich_description": "Можете наложить анти магическую и антирелигиозную силу на любое оружие и превратить его в проклятое, увеличив его урон на 35% за каждые 10 вашей мудрости. Условия создания эффекта проклятого оружия предопределяется дм’ом. Не может быть более 1 проклятого оружия, при поломке или утере оружия, паладин может создать новое лишь через неделю. У оружия которое вы ранее прокляли автоматически повышается процент урона."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Разнёс логикой",
+                "rich_description": "Вы можете 5 раза за длинный отдых наложить -5 к роллу у магического существа до конца боя."
+              },
+              {
+                "name": "Опровержение",
+                "rich_description": "Вы раз в 3 длинных отдыха можете влить в разум одного существа триллион фактов, которые доказывают, что его божества не существует либо все его действия, связанные с магией губили его рассудок - верующее существо теряет баффы веры, магическое существо впадает в ступор на 3 хода + все получают 2 безумия и 100 ментального урона. Лимит равен 3 существам."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Проклятое оружие",
+                "rich_description": "Можете наложить анти магическую и антирелигиозную силу на любое оружие и превратить его в проклятое, увеличив его урон на 80% за каждые 10 вашей мудрости. Условия создания эффекта проклятого оружия предопределяется дм’ом. Не может быть более 1 проклятого оружия, при поломке или утере оружия, паладин может создать новое лишь через неделю. У оружия которое вы ранее прокляли автоматически повышается процент урона."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BB%D1%8F%D1%82%D0%B2%D0%BE%D0%BF%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BD%D0%B8%D0%BA/%D0%BF%D1%80%D0%BE%D1%81%D0%B2%D0%B5%D1%82%D0%B8%D1%82%D0%B5%D0%BB%D1%8C"
+      },
+      {
+        "slug": "dark-soul",
+        "name": "Тёмная Душа",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Аура тьмы",
+                "rich_description": "Вокруг паладина на расстоянии 10 метров(2,5 палки) не работают заговоры.  Так же вы получаете сопротивление магии 15%. Вы можете сдерживать ауру, но теряете бафф на сопротивление магии."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Захват пустоты",
+                "rich_description": "Вы можете схватить магическое существо или волшебника при удачном ролле силы и поглощать магические пули до удачного рола противника на силу, каждая магическая пуля дает +100 хп(лимит хила 150% макс хп), оверхилл спадает после любого отдыха."
+              },
+              {
+                "name": "Аура тьмы",
+                "rich_description": "Вокруг паладина на расстоянии 10 метров(2,5 палки) не работают заговоры.  Так же вы получаете сопротивление магии 15%. Вы можете сдерживать ауру, но теряете бафф на сопротивление магии. Сопротивление магии - 20%"
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Аура тьмы",
+                "rich_description": "Вокруг паладина на расстоянии 15 метров(3,75 палки) не работают заговоры, и на расстоянии 10 метров(2,5 палки) не работают заклинания 1-го уровня. Так же вы получаете сопротивление магии 25%. Вы можете сдерживать ауру, но теряете бафф на сопротивление магии."
+              },
+              {
+                "name": "Захват пустоты",
+                "rich_description": "Вы можете схватить магическое существо или волшебника при удачном ролле силы и поглощать магические пули до удачного рола противника на силу, каждая магическая пуля дает +100 хп(лимит хила 200% макс хп), оверхилл спадает после любого отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Аура тьмы",
+                "rich_description": "Вокруг паладина на расстоянии 30 метров(7,5 палки) не работают заговоры, и на расстоянии 15 метров(3,75 палки) не работают заклинания до 2-го уровня. Так же вы получаете сопротивление магии 35%. Вы можете сдерживать ауру, но теряете бафф на сопротивление магии."
+              },
+              {
+                "name": "Захват пустоты",
+                "rich_description": "Вы можете схватить магическое существо или волшебника при удачном ролле силы и поглощать магические пули до удачного рола противника на силу, каждая магическая пуля дает +200 хп(лимит хила 250% макс хп), оверхилл спадает после любого отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Аура тьмы",
+                "rich_description": "Вокруг паладина на расстоянии 50 метров(12,5 палки) не работают заговоры, и на расстоянии 30 метров(7,5 палки) не работают заклинания до 4-го уровня. Так же вы получаете сопротивление магии 50%. Вы можете сдерживать ауру, но теряете бафф на сопротивление магии."
+              },
+              {
+                "name": "Захват пустоты",
+                "rich_description": "Вы можете схватить магическое существо или волшебника при удачном ролле силы и поглощать магические пули до удачного рола противника на силу, каждая магическая пуля дает +300 хп(лимит хила 300% макс хп), оверхилл не спадает после отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BB%D1%8F%D1%82%D0%B2%D0%BE%D0%BF%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BD%D0%B8%D0%BA/%D1%82%D1%91%D0%BC%D0%BD%D0%B0%D1%8F-%D0%B4%D1%83%D1%88%D0%B0"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BB%D1%8F%D1%82%D0%B2%D0%BE%D0%BF%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BD%D0%B8%D0%BA",
+    "received_magic_damage_multiplier": 0.9
+  },
+  {
+    "_id": {
+      "$oid": "2d5b2d599c740ec598c0f9ce"
+    },
+    "slug": "paladin",
+    "name": "Паладин",
+    "sort_order": 9,
+    "health_multiplier": 1.7,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 0,
+    "spell_slots": 0,
+    "casting_attribute": "wisdom",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {
+      "persuasion": {
+        "value": 0,
+        "roll": 3
+      }
+    },
+    "abilities": [
+      {
+        "name": "Сила духа",
+        "rich_description": "Переходит в критическое состояние только при здоровье −25% от максимального."
+      },
+      {
+        "name": "Трактовка идеалов",
+        "rich_description": "Получает +3 к броскам убеждения."
+      },
+      {
+        "name": "Уничтожение ереси",
+        "rich_description": "Получает +2 к броскам атаки против врагов своей веры."
+      },
+      {
+        "name": "Анафема",
+        "rich_description": "Четырежды за длинный отдых зачаровывает своё оружие на три атаки. За каждые 10 мудрости урон растёт на 25%. Эффект прекращается в чужих руках."
+      },
+      {
+        "name": "Клятва",
+        "rich_description": "Нарушение веры лишает способностей до искупления. Тяжкий грех превращает паладина в клятвопреступника и отнимает силы веры."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в предметах любой веры."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "fanatic",
+        "name": "Фанатик",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Раш",
+                "rich_description": "Вы получаете +1 к ролу атаки за каждого убитого врага вашей идеи/веры за бой. Лимит - 3."
+              },
+              {
+                "name": "Быстрое усиление",
+                "rich_description": "Может провести анафему прямо во время атаки, не требуя доп. действия."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Святая защита",
+                "rich_description": "Паладин получает 40 КД против некротического и эфирного типов урона."
+              },
+              {
+                "name": "Раш",
+                "rich_description": "Вы получаете +1 к ролу атаки за каждого убитого врага вашей идеи/веры за бой. Лимит - 6."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Очищение",
+                "rich_description": "Вы можете действием окончить действие заклинания на себе или на одном согласном существе, которого вы касаетесь. Перезарядка 5 ходов."
+              },
+              {
+                "name": "Бессмертный страж",
+                "rich_description": "Если ваше хп упало ниже нуля, то вы просто можете решить, что у вас осталось 1 хп раз в длинный отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Вызов",
+                "rich_description": "Вы можете раз в короткий отдых вызвать существо на дуэль и если оно согласится, то вы переместитесь в другое пространство вне времени где будете сражаться один на один."
+              },
+              {
+                "name": "Раш",
+                "rich_description": "Вы получаете +1 к ролу атаки за каждого убитого врага вашей идеи/веры за бой. Лимит - 9. Накапливается до тех пор пока вы не уйдёте в нокаут."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "power": {
+                "value": 3,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%B0%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD/%D1%84%D0%B0%D0%BD%D0%B0%D1%82%D0%B8%D0%BA"
+      },
+      {
+        "slug": "herald",
+        "name": "Глашатай",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Правое дело",
+                "rich_description": "Вы можете дать +2 к роллам на 1 ход всей команде при условии соответствия действий его убеждениям, перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Лечащие слова",
+                "rich_description": "Вы можете похилить одно существо на 25% от максимального хп. Перезарядка 3 хода."
+              },
+              {
+                "name": "Правое дело",
+                "rich_description": "Вы можете дать +4 к роллам на 1 ход всей команде при условии соответствия действий его убеждениям. Перезарядка 3 хода."
+              },
+              {
+                "name": "Крепкость",
+                "rich_description": "Вы и все союзники на расстоянии 2-х метров(0.5 палки) от вас не могут быть испуганы."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Священный обет",
+                "rich_description": "Вы получаете бонус +2 ко всем роллам на 3 хода."
+              },
+              {
+                "name": "Лечащие слова",
+                "rich_description": "Вы можете похилить два существа на 50% от максимального хп. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Правое дело",
+                "rich_description": "Вы можете дать +6 к роллам на 1 ход всей команде при условии соответствия действий его убеждениям. Перезарядка 3 хода."
+              },
+              {
+                "name": "Лечащие слова",
+                "rich_description": "Вы можете похилить два существа на 75% от максимального хп. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Лечащие слова",
+                "rich_description": "Вы можете похилить одного персонажа на 100% от максимального хп. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%B0%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD/%D0%B3%D0%BB%D0%B0%D1%88%D0%B0%D1%82%D0%B0%D0%B9"
+      },
+      {
+        "slug": "apostle",
+        "name": "Апостол",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 1-го уровня."
+              },
+              {
+                "name": "Святое оружие",
+                "rich_description": "Вы можете заранее подготовить до 3 зарядов одного заклинания на один каст. Перезарядка 1 длинный отдых."
+              },
+              {
+                "name": "Инфузия",
+                "rich_description": "Можете наложить божественную силу на любое оружие и превратить его в святое. Условия создания эффекта святого оружие предопределяется дм’ом. Не может быть более 1 святого оружия, при поломке или утере оружия, паладин может создать новое лишь через неделю."
+              },
+              {
+                "name": "Иди сюда",
+                "rich_description": "Вы можете наносить две атаки за действие по врагам вашей веры. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 3
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Магический щит",
+                "rich_description": "Вы можете раз в длинный отдых наложить на себя магический щит, хп которого равно вашему хп, поглощающий все типы не физического урона кроме ментального и заклинаний бьющих по АОЕ."
+              },
+              {
+                "name": "Восстановление",
+                "rich_description": "Касанием по священному объекту своей веры вы можете раз в коротки отдых восстановить половину своих пуль."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 2-го уровня."
+              },
+              {
+                "name": "Дух защиты",
+                "rich_description": "В начале вашего хода вы восстанавливаете 10% здоровья от текущего, если у вас меньше половины здоровья."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Мстящий",
+                "rich_description": "Вы можете раз в длинный отдых принять облик ангела - из вашей спины вырастают крылья, которые позволяют летать и увеличивают длину хода в 3 раза на 5 ходов."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 4,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 3-го уровня."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 5,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 3
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%B0%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD/%D0%B0%D0%BF%D0%BE%D1%81%D1%82%D0%BE%D0%BB"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BF%D0%B0%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD"
+  },
+  {
+    "_id": {
+      "$oid": "3e1e306c44024951a0b76612"
+    },
+    "slug": "bard",
+    "name": "Боевой Бард",
+    "sort_order": 2,
+    "health_multiplier": 0.8,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 0,
+    "spell_slots": 0,
+    "casting_attribute": "charisma",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {
+      "charisma": {
+        "value": 0,
+        "roll": 3
+      }
+    },
+    "abilities": [
+      {
+        "name": "Моральная поддержка",
+        "rich_description": "К следующему действию союзника добавляет четверть результата своего броска харизмы, максимум +7."
+      },
+      {
+        "name": "Сладкие речи",
+        "rich_description": "Получает +3 к броскам харизмы."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в качестве музыкальных инструментов и предметов для развлечений."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "jester",
+        "name": "Скоморох",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Отвлекающий маневр",
+                "rich_description": "Ролл на выступление, при удачном ролле противник получает -1 к роллам в следующем ходу или пропускает ход вовсе. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "acrobatics": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Шутка прибаутка",
+                "rich_description": "При ролле на харизму выше 10 бард наносит 35+выступление ментального урона. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "acrobatics": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Универсальная речь",
+                "rich_description": "Вы раз в короткий отдых получаете способность сделать свою речь понятной любому существу в радиусе 30 метров."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "acrobatics": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Замешательство",
+                "rich_description": "При удачном ролле на выступление противник получает -5 к роллам в следующих 3-х ходах или пропускает ходы вовсе. Перезарядка 3 хода."
+              },
+              {
+                "name": "Шутку наебну ка",
+                "rich_description": "При ролле на харизму выше 10 вы наносите 50+выступление ментального урона. Перезарядка 3 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "acrobatics": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              },
+              "acrobatics": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B1%D0%BE%D0%B5%D0%B2%D0%BE%D0%B9-%D0%B1%D0%B0%D1%80%D0%B4/%D1%81%D0%BA%D0%BE%D0%BC%D0%BE%D1%80%D0%BE%D1%85"
+      },
+      {
+        "slug": "magic-of-word-and-song",
+        "name": "Магия Слова и Песни",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны заговоры."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 1-го уровня."
+              },
+              {
+                "name": "Freebird соло",
+                "rich_description": "Вы можете сделать длительный каст заклинания, затратив столько же магических пуль, каждый ход  вы должены кинуть ролл, каждый удачный ролл (10+какой ролл по счету) усиливает заклинание на 50% (лимит 200%)."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Лютое соло",
+                "rich_description": "Усиление на 75%, лимит 300%, вы можете выбрать, усилить заклинание, или не прекращая соло кастануть его с силой 50%"
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 2-го уровня."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 3-го уровня."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              },
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 3
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B1%D0%BE%D0%B5%D0%B2%D0%BE%D0%B9-%D0%B1%D0%B0%D1%80%D0%B4/%D0%BC%D0%B0%D0%B3%D0%B8%D1%8F-%D1%81%D0%BB%D0%BE%D0%B2%D0%B0-%D0%B8-%D0%BF%D0%B5%D1%81%D0%BD%D0%B8"
+      },
+      {
+        "slug": "motivator",
+        "name": "Мотиватор",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Моральная поддержка",
+                "rich_description": "Вы можете настроить союзника на успех, вы накладываете бонус на его следующий ролл в размере 40% от своего ролла, можно стакать до 10."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Моральная поддержка",
+                "rich_description": "Вы можете настроить союзника на успех, вы накладываете бонус на его следующий ролл в размере 50% от своего ролла, можно стакать до 13."
+              },
+              {
+                "name": "Подняться!",
+                "rich_description": "Вы можете 2 раза за длинный отдых криком вернуть человека из критического состояния не меньше -50% хп до 1 хп."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Подняться!",
+                "rich_description": "Кастуется 3 раза, можно возродить убитого на 99%"
+              },
+              {
+                "name": "More passion!",
+                "rich_description": "Бард может передать свое действие другому персонажу. Лимит - 2."
+              },
+              {
+                "name": "Моральная поддержка",
+                "rich_description": "Вы можете настроить союзника на успех, вы накладываете бонус на его следующий ролл в размере 80% от своего ролла, можно стакать до 15."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Подняться!",
+                "rich_description": "Бард может криком вернуть человека из крит. состояния более -50% хп ниже нуля до половины здоровья, 2 раза за длинный отдых."
+              },
+              {
+                "name": "Подождите-ка",
+                "rich_description": "Бард может передать свой ход другому персонажу раз в 3 хода."
+              },
+              {
+                "name": "Моральная поддержка",
+                "rich_description": "Вы можете настроить союзника на успех, вы накладываете бонус на его следующий ролл в размере 100% от своего ролла, можно стакать до 20."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Моральная поддержка",
+                "rich_description": "Вы можете настроить союзника на успех, вы накладываете бонус на его следующий ролл в размере 100% от своего ролла, без лимита."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B1%D0%BE%D0%B5%D0%B2%D0%BE%D0%B9-%D0%B1%D0%B0%D1%80%D0%B4/%D0%BC%D0%BE%D1%82%D0%B8%D0%B2%D0%B0%D1%82%D0%BE%D1%80"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B1%D0%BE%D0%B5%D0%B2%D0%BE%D0%B9-%D0%B1%D0%B0%D1%80%D0%B4"
+  },
+  {
+    "_id": {
+      "$oid": "32f7282bea9e4a24e93602bf"
+    },
+    "slug": "warlock",
+    "name": "Колдун",
+    "sort_order": 7,
+    "health_multiplier": 0.7,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 2,
+    "spell_slots": 2,
+    "casting_attribute": "charisma",
+    "magic_damage_multiplier": 2,
+    "stat_modifiers": {},
+    "abilities": [
+      {
+        "name": "Магическая триада",
+        "rich_description": "Выбирает школу магии для заклинаний."
+      },
+      {
+        "name": "Тяжёлая магия",
+        "rich_description": "Заклинания наносят двойной урон. Пули восстанавливаются уже на коротком отдыхе."
+      },
+      {
+        "name": "Магическое покровительство",
+        "rich_description": "Начинает с двух пуль, двух слотов и трёх заклинаний до первого круга включительно на выбор."
+      },
+      {
+        "name": "Культист",
+        "rich_description": "После обращения к покровителю получает поручение. Выполнение приносит новые силы или магию, отказ от поручений лишает способностей."
+      },
+      {
+        "name": "Защита извне",
+        "rich_description": "После смерти покровитель может вернуть колдуна к жизни на своих условиях и с последствиями."
+      },
+      {
+        "name": "Чувство магии",
+        "rich_description": "Ощущает магические потоки и проверкой мудрости сравнивает свою силу с силой цели."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в компонентах, катализаторах и предметах, связанных с нечистью, некромантией или договорами с иными существами."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "patrons-generosity",
+        "name": "Щедрость Покровителя",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Договор талисмана",
+                "rich_description": "Вы получаете от своего покровителя талисман, который позволяет перекинуть ролл раз в короткий отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 1
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 2-го уровня."
+              },
+              {
+                "name": "Договор цепи",
+                "rich_description": "Вы можете создать себе фамильяра малой опасности из тех, которых вы видели. Условия обговоряиваются с дм'ом."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 1
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 3-го уровня."
+              },
+              {
+                "name": "Таинственная Мольба",
+                "rich_description": "Вы можете раз в 3 длинных отдыха потратить 3 хода на мольбу покровителю, чтобы он восстановил все ваши пули."
+              },
+              {
+                "name": "Арканум",
+                "rich_description": "Вы получаете одно случайное заклинание 5-го уровня, кроме тайных и запретных, Арканум кастуется раз в длинный отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 5-го уровня."
+              },
+              {
+                "name": "Арканум",
+                "rich_description": "Вы получаете одно случайное заклинание 7-го уровня, кроме тайных и запретных. Арканум кастуется раз в длинный отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 7-го уровня."
+              },
+              {
+                "name": "Арканум",
+                "rich_description": "Вы получаете одно случайное заклинание 9-го уровня, кроме тайных и запретных. Арканум кастуется раз в длинный отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BE%D0%BB%D0%B4%D1%83%D0%BD/%D1%89%D0%B5%D0%B4%D1%80%D0%BE%D1%81%D1%82%D1%8C-%D0%BF%D0%BE%D0%BA%D1%80%D0%BE%D0%B2%D0%B8%D1%82%D0%B5%D0%BB%D1%8F"
+      },
+      {
+        "slug": "freelancer",
+        "name": "Фрилансер",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Магия контракта",
+                "rich_description": "+2 магические пули за каждый заключенный контракт, при разрыве контракта со стороны покровителя сброс хп до нуля, +1 безумие."
+              },
+              {
+                "name": "Полиглот",
+                "rich_description": "Вы сразу понимаете речь и сами можете говорить и писать на языке, который услышали."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              },
+              "deception": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Аванс",
+                "rich_description": "Вы получаете +1 уровень заклинаний за каждый заключенный контракт в последний месяц. Лимит до 3-го уровня заклинаний."
+              },
+              {
+                "name": "Кофеёчек",
+                "rich_description": "Вам больше не нужно спать и вас невозможно усыпить любым способом."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 1,
+                "roll": 0
+              },
+              "deception": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Аванс",
+                "rich_description": "Вы получаете +1 уровень заклинаний за каждый заключенный контракт в последний месяц. Лимит до 4-го уровня заклинаний."
+              },
+              {
+                "name": "Отбазарился",
+                "rich_description": "При ролле на харизму выше 18 можно можно проигнорировать условия контракта."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              },
+              "deception": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Аванс",
+                "rich_description": "Вы получаете +1 уровень заклинаний за каждый заключенный контракт в последний месяц. Лимит до 5-го уровня заклинаний."
+              },
+              {
+                "name": "Я вижу твоё желание",
+                "rich_description": "Вы можете узнать о чём желает существо, а также чего он боится."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 2,
+                "roll": 0
+              },
+              "deception": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Аванс",
+                "rich_description": "Вы получаете +1 уровень заклинаний за каждый заключенный контракт в последний месяц. Лимит до 7-го уровня заклинаний."
+              }
+            ],
+            "stat_modifiers": {
+              "intelligence": {
+                "value": 3,
+                "roll": 0
+              },
+              "deception": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BE%D0%BB%D0%B4%D1%83%D0%BD/%D1%84%D1%80%D0%B8%D0%BB%D0%B0%D0%BD%D1%81%D0%B5%D1%80"
+      },
+      {
+        "slug": "subjugation",
+        "name": "Подчинение",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Поработитель",
+                "rich_description": "+1 магическая пуля за каждое порабощенное слабое магическое существо, +3 за среднее, +5 за сильное. Лимит - 3."
+              },
+              {
+                "name": "Маска многих лиц",
+                "rich_description": "Вы можете менять своё лицо, голос, запах."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Поработитель",
+                "rich_description": "+1 магическая пуля за каждое порабощенное слабое магическое существо, +3 за среднее, +5 за сильное. Лимит - 5."
+              },
+              {
+                "name": "Футляр",
+                "rich_description": "Вы можете хранить в любом сосуде до 2-х своих порабощённых существ и высвобождать их в любое время."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 2-го уровня."
+              },
+              {
+                "name": "Поработитель",
+                "rich_description": "+1 магическая пуля за каждое порабощенное слабое магическое существо, +3 за среднее, +5 за сильное. Лимит - 7. Можете кастануть заклинание до 4-го уровня за счет жизни одного из порабощенных."
+              },
+              {
+                "name": "Футляр",
+                "rich_description": "Вы можете хранить в любом сосуде до 2-х своих порабощённых существ и высвобождать их в любое время."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 3-го уровня."
+              },
+              {
+                "name": "Поработитель",
+                "rich_description": "+1 магическая пуля за каждое порабощенное слабое магическое существо, +3 за среднее, +5 за сильное. Лимит - 9. Можете кастануть заклинание до 6-го уровня за счет жизни одного из порабощенных."
+              },
+              {
+                "name": "Отец",
+                "rich_description": "Вы можете раз в 10 длинных отдыхов касанием поработить существо."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Магия",
+                "rich_description": "Вам доступны все заговоры и заклинания до 5-го уровня."
+              },
+              {
+                "name": "Поработитель",
+                "rich_description": "+1 магическая пуля за каждое порабощенное слабое магическое существо, +3 за среднее, +5 за сильное. Лимит - 12. Можете кастануть заклинание до 8-го уровня за счет жизни одного из порабощенных."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BE%D0%BB%D0%B4%D1%83%D0%BD/%D0%BF%D0%BE%D0%B4%D1%87%D0%B8%D0%BD%D0%B5%D0%BD%D0%B8%D0%B5"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%BA%D0%BE%D0%BB%D0%B4%D1%83%D0%BD"
+  },
+  {
+    "_id": {
+      "$oid": "d13fcd8535a15f822ec09bd3"
+    },
+    "slug": "druid",
+    "name": "Друид",
+    "sort_order": 4,
+    "health_multiplier": 1.0,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 3,
+    "spell_slots": 3,
+    "casting_attribute": "wisdom",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {},
+    "abilities": [
+      {
+        "name": "Магическая триада",
+        "rich_description": "Выбирает школу магии для заклинаний."
+      },
+      {
+        "name": "Лесная магия",
+        "rich_description": "Начинает со всех природных заговоров и трёх заклинаний первого круга на выбор, включая природные. Получает три пули и три слота."
+      },
+      {
+        "name": "В мире природы",
+        "rich_description": "Может говорить с растениями и животными. Хищники не нападают первыми на его отряд без провокации, например нарушения территории после предупреждения или раздражения светом и звуком."
+      },
+      {
+        "name": "Связь с природой",
+        "rich_description": "При качестве местности от 0 восстанавливает каждый ход 20 ХП при телосложении ниже 20, 40 ХП при 20–29 и 60 ХП от 30."
+      },
+      {
+        "name": "Друг природы",
+        "rich_description": "Лишается даров природы за нанесённый ей вред и получает их обратно после возмещения ущерба."
+      },
+      {
+        "name": "Подготовка",
+        "rich_description": "В бою использует заклинания из подготовленной колоды. Меняет состав колоды во время отдыха."
+      },
+      {
+        "name": "Качество местности",
+        "rich_description": "Уровни от −3 до +3 дают к броскам мудрости и её навыков соответственно −7, −4, −2, 0, +2, +4 и +7. Оценивается окружение в радиусе от сотен метров до нескольких километров."
+      },
+      {
+        "name": "Оценка качества",
+        "rich_description": "Разбирается в простых магических компонентах и любых предметах, связанных с природой или животными."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "forest-wizard",
+        "name": "Лесной Волшебник",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Связь с природой",
+                "rich_description": "+ к роллу за каждый уровень качества природы на местности:\n\n[-3] Смертельная пустошь -7\n\n[-2]Мёртвые земли -5\n\n[-1] Пустошь -3\n\n[0] Скудная жизнь 0\n\n[1] Обычная живность +2\n\n[2] Здоровая флора +4\n\n[3] Эдэм +7"
+              },
+              {
+                "name": "Лесная магия",
+                "rich_description": "Вам доступны все природные заклинания 1-го уровня и 3 слота заклинаний."
+              },
+              {
+                "name": "Палка-выручалка",
+                "rich_description": "Друид может использовать любую живую ветку как посох плохого качества."
+              },
+              {
+                "name": "Сила земли",
+                "rich_description": "В природной местности магические пули восстанавливаются за короткий отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Лесная магия",
+                "rich_description": "Вам доступны все природные заклинания и заклинания до 2-го уровня и 4 слота заклинаний. Природные заклинания в два раза сильнее."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              }
+            },
+            "spell_slots": 1,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Лесная магия",
+                "rich_description": "Вам доступны все природные заклинания и заклинания до 2-го уровня и 6 слотов заклинаний. Природные заклинания в два раза сильнее."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Лесная магия",
+                "rich_description": "Вам доступны все природные заклинания и заклинания до 3-го уровня и 7 слотов заклинаний. Природные заклинания в два раза сильнее."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              }
+            },
+            "spell_slots": 2,
+            "magic_bullet_modifier": 2
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Лесная магия",
+                "rich_description": "Вам доступны все природные заклинания и заклинания до 2-го уровня и 9 слотов заклинаний. Природные заклинания в два раза сильнее."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 3,
+                "roll": 0
+              }
+            },
+            "spell_slots": 3,
+            "magic_bullet_modifier": 3
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B4%D1%80%D1%83%D0%B8%D0%B4/%D0%BB%D0%B5%D1%81%D0%BD%D0%BE%D0%B9-%D0%B2%D0%BE%D0%BB%D1%88%D0%B5%D0%B1%D0%BD%D0%B8%D0%BA"
+      },
+      {
+        "slug": "friend-of-nature",
+        "name": "Друг Природы",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Природная защита",
+                "rich_description": "После короткого отдыха в природной местности друид получает щит, защищающий его от всех видов урона кроме ментального\n\nХп щита = хп друида*уровень природной местности.\n\n+3 к телосложению в природной местности"
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Природная защита",
+                "rich_description": "После короткого отдыха в природной местности друид получает щит, защищающий его от всех видов урона кроме ментального\n\nХп щита = хп друида*уровень природной местности.\n\n+3 к телосложению в природной местности\n\n+2 к ловкости в природной местности\n\n+2 к силе в природной местности"
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 1,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              },
+              "power": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Безопасная зона",
+                "rich_description": "Друид может попросить природу создать безопасную зону для длинного отдыха, перезарядка 1 длинный отдых без абилки."
+              },
+              {
+                "name": "Рука ведомая гринписом",
+                "rich_description": "+1 мастерство боя в природной местности"
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              },
+              "power": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Рука ведомая гринписом",
+                "rich_description": "+2 мастерство боя в природной местности"
+              },
+              {
+                "name": "Взгляд зверя",
+                "rich_description": "друид видит в темноте, имеет преимущество на роллы выступления, запугивания и восприятия будучи в природной местности"
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              },
+              "power": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Всемирные леса",
+                "rich_description": "Друид получает заклинание - Уход в иной мир"
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              },
+              "power": {
+                "value": 2,
+                "roll": 0
+              },
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B4%D1%80%D1%83%D0%B8%D0%B4/%D0%B4%D1%80%D1%83%D0%B3-%D0%BF%D1%80%D0%B8%D1%80%D0%BE%D0%B4%D1%8B"
+      },
+      {
+        "slug": "beloved-pack",
+        "name": "Любимая Стая",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Перевоплощение",
+                "rich_description": "Друид может превращаться в обычных животных и в животных, которых он повстречал слабой опасности. друид имеет общее хп с перевоплощением животным и в зависимости от животного друид получает доп. хп. Друид может кастануть 2 раза за длинный отдых."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Перевоплощение",
+                "rich_description": "может превращаться 3 раза за длинный отдых"
+              },
+              {
+                "name": "Частичное перевоплощение",
+                "rich_description": "Друид может превратить часть своего тела в часть тело животного на 2 хода."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 1,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Перевоплощение",
+                "rich_description": "может превращаться 4 раза за длинный отдых, можно превращаться в животных средней опасности."
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Перевоплощение",
+                "rich_description": "может превращаться 4 раза за длинный отдых, можно превращаться в животных средней опасности. Может кастовать в форме зверя"
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 2,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Перевоплощение",
+                "rich_description": "может превращаться 5 раз за длинный отдых, можно превращаться в животных высокой опасности. Может кастовать в форме зверя"
+              }
+            ],
+            "stat_modifiers": {
+              "charisma": {
+                "value": 3,
+                "roll": 0
+              },
+              "body_type": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B4%D1%80%D1%83%D0%B8%D0%B4/%D0%BB%D1%8E%D0%B1%D0%B8%D0%BC%D0%B0%D1%8F-%D1%81%D1%82%D0%B0%D1%8F"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B4%D1%80%D1%83%D0%B8%D0%B4"
+  },
+  {
+    "_id": {
+      "$oid": "fcb71667680ef0f1886970b9"
+    },
+    "slug": "barbarian",
+    "name": "Варвар",
+    "sort_order": 3,
+    "health_multiplier": 2.0,
+    "kd_bonus": 0,
+    "magic_bullet_modifier": 0,
+    "spell_slots": 0,
+    "casting_attribute": "wisdom",
+    "magic_damage_multiplier": 1,
+    "stat_modifiers": {
+      "initiative": {
+        "value": 0,
+        "roll": 2
+      }
+    },
+    "abilities": [
+      {
+        "name": "Ярость",
+        "rich_description": "В бою или социальной сцене бросок мудрости ниже 10 даёт преимущество на все проверки, −5 к блоку и +20 КД. Ярость длится, пока продолжается сцена или варвар атакует хотя бы раз за три хода. Между активациями должно пройти десять ходов. Всего три активации за длинный отдых."
+      },
+      {
+        "name": "Свобода движений",
+        "rich_description": "Штрафы брони удваиваются."
+      },
+      {
+        "name": "Тяга к бою",
+        "rich_description": "Получает +2 к броскам инициативы."
+      }
+    ],
+    "spells": [],
+    "branches": [
+      {
+        "slug": "blind-rage",
+        "name": "Слепой гнев",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Тяга к бою",
+                "rich_description": "+4 к роллу на инициативу."
+              },
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В бою или в социальной ситуации при ролле на мудрость ниже 10, бросок с преимуществом,-6 к блоку и +20 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 4 ходов. После 3 яростей требуется длинный отдых для восстановления. Дает +1 к мастерству оружия в руках."
+              },
+              {
+                "name": "Снять пыл",
+                "rich_description": "Вы можете скопить всю ярость в один удар и нанести 200% урона, закончив ярость. Не может использовать ярость до короткого отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              },
+              "initiative": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "Тяга к бою",
+                "rich_description": "+6 к роллу на инициативу."
+              },
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В бою или в социальной ситуации при ролле на мудрость ниже 10, бросок с преимуществом,-7 к блоку и +20 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 3 ходов. После 3 яростей требуется длинный отдых для восстановления. Дает +2 к мастерству оружия в руках.\n\n+1 к силе, +1 к ловкости"
+              },
+              {
+                "name": "Снять пыл",
+                "rich_description": "Вы можете скопить всю ярость в один удар и нанести 250% урона, закончив ярость. Не может использовать ярость до короткого отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "power": {
+                "value": 1,
+                "roll": 0
+              },
+              "initiative": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "Тяга к бою",
+                "rich_description": "+8 к роллу на инициативу."
+              },
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "Не требует ролл на мудрость. -8 к блоку и +20 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 3 ходов. Максимум 4 ярости за длинный отдых. Дает +3 к мастерству оружия в руках.\n\n+3 к силе, +2 к ловкости"
+              },
+              {
+                "name": "Снять пыл",
+                "rich_description": "Вы можете скопить всю ярость в один удар и нанести 300% урона, закончив ярость. Не может использовать ярость до короткого отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "wisdom": {
+                "value": -1,
+                "roll": 0
+              },
+              "initiative": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "Тяга к бою",
+                "rich_description": "+10 к роллу на инициативу."
+              },
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "Не требует ролл на мудрость. -9 к блоку и +20 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 3 ходов. Максимум 5 ярости за длинный отдых. Дает +3 к мастерству оружия в руках.\n\n+6 к силе, +3 к ловкости."
+              },
+              {
+                "name": "Снять пыл",
+                "rich_description": "Вы можете скопить всю ярость в один удар и нанести 400% урона, закончив ярость. Не может использовать ярость до короткого отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "initiative": {
+                "value": 0,
+                "roll": 2
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "Тяга к бою",
+                "rich_description": "+12 к роллу на инициативу."
+              },
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "Не требует ролл на мудрость. -10 к блоку и +20 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 3 ходов. Максимум 5 ярости за длинный отдых. Дает +5 к мастерству оружия в руках.\n\n+8 к силе, +4 к ловкости."
+              },
+              {
+                "name": "Снять пыл",
+                "rich_description": "Вы можете скопить всю ярость в один удар и нанести 500% урона, закончив ярость. Не может использовать ярость до короткого отдыха."
+              }
+            ],
+            "stat_modifiers": {
+              "initiative": {
+                "value": 0,
+                "roll": 3
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%B0%D1%80%D0%B2%D0%B0%D1%80/%D1%81%D0%BB%D0%B5%D0%BF%D0%BE%D0%B9-%D0%B3%D0%BD%D0%B5%D0%B2"
+      },
+      {
+        "slug": "storm-bringer",
+        "name": "Буревестник",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "Душа стихии",
+                "rich_description": "Каждый уровень вы можете выбрать стихию элементального урона."
+              },
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В начале в радиусе полухода от варвара все получают 10*(10-ролл на ярость) элементального урона. Во время ярости варвар наносит дополнительные 10% урона оружия элементального урона."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В начале в радиусе полухода от варвара все получают 15*(10-ролл на ярость) элементального урона. Во время ярости варвар наносит дополнительные 25% урона оружия элементального урона."
+              },
+              {
+                "name": "Элементальный снаряд",
+                "rich_description": "Во время ярости вы можете нанести удар, запускающий снаряд, наносящий элементальный урон 25% от урона оружия на расстояние 3 ходов."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В начале в радиусе полухода от варвара все получают 20*(10-ролл на ярость) элементального урона. Во время ярости варвар наносит дополнительные 45% урона оружия элементального урона."
+              },
+              {
+                "name": "Душа стихии",
+                "rich_description": "Вы получаете 50% резиста от выбранного элемента."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В начале в радиусе полухода от варвара все получают 25*(10-ролл на ярость) элементального урона. Во время ярости варвар наносит дополнительные 70% урона оружия элементального урона."
+              },
+              {
+                "name": "Колосс",
+                "rich_description": "Вы во время ярости можете увеличиться в размерах в 2 раза, а ваши характеристики(кроме здоровья и КД) увеличатся на 25%. Так же вы получаете возможность швырять предметы и существ больше своего размера, не взирая на вес."
+              },
+              {
+                "name": "Элементальный снаряд",
+                "rich_description": "Во время ярости вы можете нанести удар, запускающий снаряд, наносящий элементальный урон 50% от урона оружия на расстояние 3 ходов."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В начале в радиусе полухода от варвара все получают 50*(10-ролл на ярость) элементального урона. Во время ярости варвар наносит дополнительные 120% урона оружия элементального урона."
+              }
+            ],
+            "stat_modifiers": {
+              "dexterity": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%B0%D1%80%D0%B2%D0%B0%D1%80/%D0%B1%D1%83%D1%80%D0%B5%D0%B2%D0%B5%D1%81%D1%82%D0%BD%D0%B8%D0%BA"
+      },
+      {
+        "slug": "too-angry-to-die",
+        "name": "Слишком злой, чтобы умирать",
+        "tiers": [
+          {
+            "rank": 0,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В бою или в социальной ситуации при ролле на мудрость ниже 10, бросок с преимуществом,-5 к блоку и +30 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 10 ходов. После 3 яростей требуется длинный отдых для восстановления."
+              },
+              {
+                "name": "LAST STAND",
+                "rich_description": "Падение в обморок только ниже -25% здоровья."
+              },
+              {
+                "name": "Brick shithouse",
+                "rich_description": "+3 к роллам на телосложение при попытке сбить баланс(толкнуть, опрокинуть)."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 1,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В бою или в социальной ситуации при ролле на мудрость ниже 10, бросок с преимуществом,-5 к блоку и +40 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 10 ходов. После 3 яростей требуется длинный отдых для восстановления."
+              },
+              {
+                "name": "LAST STAND",
+                "rich_description": "Падение в обморок только ниже -50% здоровья."
+              },
+              {
+                "name": "Бездумная ярость",
+                "rich_description": "Варвар не может быть испуган или очарован, пока он в ярости, также данные эффекты спадают при впадении в ярость."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 1,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 2,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В бою или в социальной ситуации при ролле на мудрость ниже 10, бросок с преимуществом,-5 к блоку и +50 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 10 ходов. После 3 яростей требуется длинный отдых для восстановления. Доступна возможность совершать рывок(лимит 3)."
+              },
+              {
+                "name": "LAST STAND",
+                "rich_description": "Варвар теряет сознание только при окончании ярости."
+              },
+              {
+                "name": "Причина тряски",
+                "rich_description": "При впадении в ярость все существа, которые видят варвара должны кинуть ролл на испуг."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 2,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 3,
+            "abilities": [
+              {
+                "name": "ЯРОСТЬ",
+                "rich_description": "В бою или в социальной ситуации при ролле на мудрость ниже 10, бросок с преимуществом,-5 к блоку и +70 КД, идет пока игрок хотя бы в 2 хода атакует кого-то. Перезарядка 10 ходов. После 3 яростей требуется длинный отдых для восстановления. Доступна возможность совершать рывок(лимит 5)."
+              },
+              {
+                "name": "LAST STAND",
+                "rich_description": "Варвар теряет сознание только при окончании ярости и сама ярость закончится только по желанию варвара."
+              }
+            ],
+            "stat_modifiers": {
+              "body_type": {
+                "value": 3,
+                "roll": 0
+              }
+            }
+          },
+          {
+            "rank": 4,
+            "stat_modifiers": {
+              "body_type": {
+                "value": 4,
+                "roll": 0
+              }
+            }
+          }
+        ],
+        "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%B0%D1%80%D0%B2%D0%B0%D1%80/%D1%81%D0%BB%D0%B8%D1%88%D0%BA%D0%BE%D0%BC-%D0%B7%D0%BB%D0%BE%D0%B9-%D1%87%D1%82%D0%BE%D0%B1%D1%8B-%D1%83%D0%BC%D0%B8%D1%80%D0%B0%D1%82%D1%8C"
+      }
+    ],
+    "source_url": "https://sites.google.com/view/dnd-by-g0tcha/%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%B0%D1%8F-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0/%D1%81%D0%BE%D0%B7%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%B6%D0%B0/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D1%8B/%D0%B2%D0%B0%D1%80%D0%B2%D0%B0%D1%80"
+  }
+]

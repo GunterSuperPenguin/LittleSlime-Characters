@@ -1,0 +1,37 @@
+.damage-add {
+  align-self: flex-start;
+}
+
+.damage-value {
+  width: 8rem;
+}
+
+.damage-action {
+  width: 2.75rem;
+  text-align: center;
+}
+
+.damage-checks > * {
+  width: min(100%, 12rem);
+}
+
+.damage-result,
+.damage-status-description {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding-top: var(--mantine-spacing-sm);
+}
+
+.damage-steps {
+  display: block;
+  color: var(--mantine-color-dimmed);
+  overflow-wrap: anywhere;
+}
+
+.damage-outcomes {
+  border-left: 2px solid var(--mantine-color-default-border);
+  padding-left: var(--mantine-spacing-sm);
+}
+
+.damage-effect-rule {
+  color: var(--mantine-color-dimmed);
+}

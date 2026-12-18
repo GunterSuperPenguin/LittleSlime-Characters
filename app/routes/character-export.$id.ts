@@ -1,6 +1,6 @@
-import { type LoaderFunctionArgs } from "@remix-run/node";
-import { exportCharacter } from "../character-archive.server";
-import { StorageError } from "../storage.server";
+import type { LoaderFunctionArgs } from "@remix-run/node";
+import { exportCharacter } from "../server/archives/character-archive.server";
+import { StorageError } from "../server/storage/storage-json.server";
 
 export async function loader({ params }: LoaderFunctionArgs) {
   try {
