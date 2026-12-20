@@ -1,9 +1,22 @@
-import { Button, Container, FileInput, MantineProvider, Modal, NumberInput, Select, Stack, Text, TextInput, Title, createTheme } from "@mantine/core";
+import {
+  Button,
+  Container,
+  FileInput,
+  MantineProvider,
+  Modal,
+  NumberInput,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  createTheme,
+} from "@mantine/core";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useRouteError } from "@remix-run/react";
 import type { LinksFunction, MetaFunction } from "@remix-run/node";
 import type { FormEvent, ReactNode } from "react";
 import mantineStyles from "@mantine/core/styles.css?url";
-import appStyles from "./styles.css?url";
+import appStyles from "./styles/global.css?url";
 
 const fontFamily = '"Segoe UI", system-ui, sans-serif';
 const localizedValidation = {

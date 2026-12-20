@@ -1,0 +1,74 @@
+.journal-grid {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.28fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+
+.journal-notes {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.journal-note-link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.62rem 0.72rem;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-default);
+  background: transparent;
+  color: var(--slime-muted);
+  text-align: start;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.journal-note-link svg {
+  flex: none;
+}
+
+.journal-note-link span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.journal-note-link:hover,
+.journal-note-link[aria-current] {
+  border-color: var(--slime-border);
+  background: var(--slime-panel-raised);
+  color: var(--slime-text);
+}
+
+.journal-note-link[aria-current] svg {
+  color: var(--slime-accent);
+}
+
+.journal-title-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.journal-editor .markdown-editor .ProseMirror {
+  min-height: 20rem;
+  max-height: 65vh;
+  resize: vertical;
+}
+
+@media (max-width: 58rem) {
+  .journal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journal-notes {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .journal-note-link {
+    flex: 0 0 auto;
+    max-width: 15rem;
+  }
+}
