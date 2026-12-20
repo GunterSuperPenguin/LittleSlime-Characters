@@ -115,7 +115,8 @@ async function createCharacterRecord(character: Character, stored?: unknown) {
 
 async function readCharacterFile(path: string, id: string, includeAvatar = true) {
   const stored = parseJson(await readFile(path, "utf8"), "main.json");
-  const character = readCharacter(stored);
+  // Sheets created before the global score cap may contain larger values.
+  const character = readCharacter(stored, { clampStoredScores: true });
   if (character.id !== id) {
     throw new StorageError("Идентификатор персонажа должен совпадать с именем его папки.");
   }
@@ -212,6 +213,7 @@ export async function listCharacters(): Promise<Pick<Character, "id" | "name">[]
 }
 
 export async function createCharacter(name: string): Promise<Character> {
+  const attributes = Object.fromEntries(attributeDefinitions.map(({ key }) => [key, 5])) as Character["attributes"];
   const character: Character = {
     id: randomUUID(),
     name: readText(name, "Имя персонажа", 100, true),
@@ -219,8 +221,8 @@ export async function createCharacter(name: string): Promise<Character> {
     characterClass: "",
     level: 1,
     health: 20,
-    attributes: Object.fromEntries(attributeDefinitions.map(({ key }) => [key, 5])) as Character["attributes"],
-    skills: Object.fromEntries(skills.map(({ key }) => [key, skillMin])) as Character["skills"],
+    attributes,
+    skills: Object.fromEntries(skills.map(({ key }) => [key, key === "athletics" ? attributes.strength : skillMin])) as Character["skills"],
     wallet: createEmptyWallet(),
     inventory: [],
     abilities: [],
@@ -298,6 +300,9 @@ export async function createCharacterFromDraft(configId: string, value: unknown)
   character.ancestry = race?.name ?? character.ancestry;
   character.characterClass = characterClass?.name ?? character.characterClass;
   character.health = calculateCharacterRules(character, race, characterClass, config.bonuses, roundingMode, config.inventory).maxHealth;
+  if (!Number.isSafeInteger(character.health)) {
+    throw new StorageError("Максимум ХП слишком велик для сохранения. Уменьшите телосложение или бонусы здоровья.");
+  }
   await createCharacterRecord(character);
   return character;
 }

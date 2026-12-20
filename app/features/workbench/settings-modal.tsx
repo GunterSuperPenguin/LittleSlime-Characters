@@ -1,8 +1,9 @@
 import { useFetcher, useLoaderData, useRevalidator } from "@remix-run/react";
-import { Button, Divider, FileInput, Group, Modal, Select, Stack, Text, TextInput } from "@mantine/core";
-import { Download, FileJson, RefreshCw } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { Button, Divider, Group, Modal, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Download, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { Intent, loader, action } from "./workbench.server";
+import { AppUpdates } from "./app-updates";
 import { FormResult } from "./form-result";
 
 const dialogClassNames = {
@@ -24,10 +25,11 @@ type LoaderData = ReturnType<typeof useLoaderData<typeof loader>>;
 
 export function SettingsModal({
   configs,
+  version,
   activeConfig,
   roundingOverride,
   onClose,
-}: Pick<LoaderData, "configs" | "activeConfig" | "roundingOverride"> & {
+}: Pick<LoaderData, "version" | "configs" | "activeConfig" | "roundingOverride"> & {
   onClose: () => void;
 }) {
   const fetcher = useFetcher<typeof action>();
@@ -35,8 +37,6 @@ export function SettingsModal({
   const [selection, setSelection] = useState<string | null>(
     activeConfig?.id ?? null
   );
-  const [files, setFiles] = useState<File[]>([]);
-  const [importId, setImportId] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
   const busy = fetcher.state !== "idle";
   const refreshing = revalidator.state !== "idle";
@@ -48,21 +48,10 @@ export function SettingsModal({
   }, [activeConfig?.id]);
 
   useEffect(() => {
-    if (busy || !fetcher.data?.ok) return;
-    if (fetcher.data.intent === "import-config") {
-      setFiles([]);
-      setImportId("");
+    if (!busy && fetcher.data?.ok && fetcher.data.intent === "download-github-config") {
+      setGithubUrl("");
     }
-    if (fetcher.data.intent === "download-github-config") setGithubUrl("");
   }, [busy, fetcher.data]);
-
-  function submitImport(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (files.length === 0) return;
-    const form = new FormData(event.currentTarget);
-    for (const file of files) form.append("files", file);
-    fetcher.submit(form, { method: "post", encType: "multipart/form-data" });
-  }
 
   function resultFor(...intents: Intent[]) {
     return !busy && intents.some((intent) => fetcher.data?.intent === intent)
@@ -238,80 +227,12 @@ export function SettingsModal({
 
         <Divider className="workbench-dialog-divider" />
 
-        <form onSubmit={submitImport}>
-          <Stack gap="sm">
-            <input type="hidden" name="intent" value="import-config" />
-            <Text fw={650}>Импорт конфигурации</Text>
-            <TextInput
-              label="Имя папки конфигурации"
-              name="configId"
-              description="Используйте латинские буквы, цифры, дефисы или знаки подчёркивания. Начните с буквы или цифры."
-              placeholder="Например, my-campaign"
-              required
-              maxLength={64}
-              pattern={"[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}"}
-              value={importId}
-              onChange={(event) => setImportId(event.currentTarget.value)}
-              disabled={busy}
-            />
-            <FileInput
-              label="Файлы конфигурации"
-              description="Выберите все файлы конфигурации сразу. Если есть main.json, traits.json или bonus.json, добавьте и их."
-              placeholder="Выберите файлы конфигурации"
-              leftSection={<FileJson size={17} />}
-              multiple
-              value={files}
-              onChange={setFiles}
-              clearable
-              disabled={busy}
-            />
-            <Group justify="flex-start">
-              <Button
-                type="submit"
-                variant="light"
-                disabled={files.length === 0 || !importId || busy || refreshing}
-                loading={pendingIntent === "import-config"}
-              >
-                Импортировать и загрузить
-              </Button>
-            </Group>
-            <FormResult result={resultFor("import-config")} />
-          </Stack>
-        </form>
+        <AppUpdates key={version} version={version} />
 
         <FormResult
           result={!busy && !fetcher.data?.intent ? fetcher.data : undefined}
         />
       </Stack>
     </Modal>
-  );
-}
-
-function ConfigContents({
-  config,
-}: {
-  config: NonNullable<LoaderData["activeConfig"]>;
-}) {
-  const counts = [
-    [config.castCount, "Заклинания"],
-    [config.classesCount, "Классы"],
-    [config.racesCount, "Расы"],
-    [config.effectsCount, "Эффекты"],
-    [config.damageTypesCount, "Типы урона"],
-    [config.ruleLinksCount, "Ссылки на правила"],
-    [config.bonusCount, "Правила бонусов"],
-  ];
-  return (
-    <Stack gap={2}>
-      <Text size="sm" c="dimmed" style={{ overflowWrap: "anywhere" }}>
-        {config.files.join(", ")}
-      </Text>
-      <Text size="sm" c="dimmed">
-        {counts
-          .filter(([count]) => count)
-          .map(([count, label]) => `${label}: ${count}`)
-          .join(" · ") || "Справочные записи отсутствуют"}
-      </Text>
-    </Stack>
   );
 }

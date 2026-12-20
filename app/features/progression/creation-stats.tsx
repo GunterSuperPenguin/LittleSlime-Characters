@@ -1,22 +1,15 @@
-import { Badge, Group, NumberInput, Paper, SimpleGrid, Stack, Title } from "@mantine/core";
+import { Badge, Group, NumberInput, Paper, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
 import type { CharacterScores, ConfigLevel, ConfigTrait } from "../../config/config";
-import {
-  attributeCreationMax,
-  attributeCreationMin,
-  skillCreationMax,
-  skillCreationMin,
-  getCreationProgression,
-  getCreationSkillBudget,
-  getCreationTraitChoices,
-} from "./creation";
+import { getCreationAllocation, getCreationTraitChoices } from "./creation";
 import type { RoundingMode } from "../../utils/math";
-import { attributeDefinitions, skillGroups, type Character } from "../../models/character";
+import { attributeDefinitions, attributeMax, attributeMin, setBaseAttribute, skillMax, skillMin, type Character } from "../../models/character";
 import { TraitCards } from "../character/trait-cards";
 
 type CreationStatsProps = {
   character: Character;
   scores: CharacterScores;
+  traitScores?: CharacterScores;
   catalog: readonly ConfigTrait[];
   levels: readonly ConfigLevel[];
   roundingMode: RoundingMode;
@@ -43,39 +36,60 @@ export function PointInput({ label, value, effectiveValue, min, max, onChange }:
       allowDecimal={false}
       allowLeadingZeros={false}
       clampBehavior="none"
+      isAllowed={({ floatValue }) => floatValue === undefined || floatValue <= max}
       onChange={(next) => {
         setPending(next);
-        if (typeof next === "number" && Number.isInteger(next) && next >= min && next <= max) onChange(next);
+        if (typeof next === "number" && Number.isSafeInteger(next) && next >= min && next <= max) onChange(next);
       }}
       onBlur={() => setPending(null)}
     />
   );
 }
 
-export function CreationStats({ character, scores, catalog, levels, roundingMode, onChange }: CreationStatsProps) {
-  const budget = getCreationProgression(levels, character.level).statPoints;
-  const spent = Object.values(character.attributes).reduce((sum, value) => sum + value, 0);
+function remainingMax(value: number, cap: number, spent: number, budget?: number) {
+  return budget === undefined ? cap : Math.min(cap, value + Math.max(0, budget - spent));
+}
+
+function Remaining({ spent, budget }: { spent: number; budget?: number }) {
+  if (budget === undefined) return null;
+  return (
+    <Badge variant="light" color={spent > budget ? "red" : "violet"} aria-live="polite">
+      {spent > budget ? `Превышение: ${spent - budget}` : `Осталось: ${budget - spent} из ${budget}`}
+    </Badge>
+  );
+}
+
+export function CreationStats({ character, scores, traitScores = scores, catalog, levels, roundingMode, onChange }: CreationStatsProps) {
+  const { budget, spent, starting, earned, groups } = getCreationAllocation(character, levels, roundingMode);
+  const athletics = scores.athletics;
 
   return (
     <Stack gap="lg">
       <section aria-labelledby="creation-attributes-title">
         <Group justify="space-between" mb="xs" gap="xs">
           <Title id="creation-attributes-title" order={3} size="h4">Характеристики</Title>
-          <Badge variant="light" color={spent > budget ? "red" : "violet"}>Очки: {spent} / {budget}</Badge>
+          <Remaining spent={spent} budget={budget} />
         </Group>
+        {character.level > 2 && (
+          <Group gap="xs" mb="sm">
+            <Badge variant="light">Базовые: {Math.min(spent, starting)} / {starting}</Badge>
+            <Badge variant="light" color={spent > starting + earned ? "red" : "teal"}>
+              За уровни: {Math.max(0, spent - starting)} / {earned}
+            </Badge>
+          </Group>
+        )}
         <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
           {attributeDefinitions.map(({ key, label }) => {
             const value = character.attributes[key];
-            const max = Math.min(attributeCreationMax, value + Math.max(0, budget - spent));
             return (
               <PointInput
                 key={key}
                 label={label}
                 value={value}
                 effectiveValue={scores[key].value}
-                min={attributeCreationMin}
-                max={max}
-                onChange={(amount) => onChange({ attributes: { ...character.attributes, [key]: amount } })}
+                min={attributeMin}
+                max={remainingMax(value, attributeMax, spent, budget)}
+                onChange={(amount) => onChange(setBaseAttribute(character, key, amount))}
               />
             );
           })}
@@ -85,28 +99,30 @@ export function CreationStats({ character, scores, catalog, levels, roundingMode
       <section aria-labelledby="creation-skills-title">
         <Title id="creation-skills-title" order={3} size="h4" mb="xs">Навыки</Title>
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-          {skillGroups.map(({ attribute, skills }) => {
+          <Paper withBorder p="sm" className="sheet-panel">
+            <Title order={4} size="h5" mb="xs">Сила</Title>
+            <Text size="sm" aria-live="polite">Атлетика: <strong>{athletics.value}</strong></Text>
+            <Text size="xs" c="dimmed">Рассчитывается от силы с учётом модификаторов.</Text>
+          </Paper>
+          {groups.map(({ attribute, fields, budget, spent }) => {
             const label = attributeDefinitions.find(({ key }) => key === attribute)?.label;
-            const budget = getCreationSkillBudget(character.attributes[attribute], skills.length, roundingMode);
-            const spent = skills.reduce((sum, { key }) => sum + character.skills[key], 0);
             return (
               <Paper key={attribute} withBorder p="sm" className="sheet-panel">
                 <Group justify="space-between" gap="xs" mb="xs">
                   <Title order={4} size="h5">{label}</Title>
-                  <Badge variant="light" color={spent > budget ? "red" : "violet"}>Очки: {spent} / {budget}</Badge>
+                  <Remaining spent={spent} budget={budget} />
                 </Group>
                 <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">
-                  {skills.map(({ key, label }) => {
+                  {fields.map(({ key, label }) => {
                     const value = character.skills[key];
-                    const max = Math.min(skillCreationMax, value + Math.max(0, budget - spent));
                     return (
                       <PointInput
                         key={key}
                         label={label}
                         value={value}
                         effectiveValue={scores[key].value}
-                        min={skillCreationMin}
-                        max={max}
+                        min={skillMin}
+                        max={remainingMax(value, skillMax, spent, budget)}
                         onChange={(amount) => onChange({ skills: { ...character.skills, [key]: amount } })}
                       />
                     );
@@ -118,7 +134,7 @@ export function CreationStats({ character, scores, catalog, levels, roundingMode
         </SimpleGrid>
       </section>
 
-      <TraitCards character={character} scores={scores} catalog={catalog}
+      <TraitCards character={character} scores={traitScores} catalog={catalog}
         choices={getCreationTraitChoices(levels, character.level)} onChange={(traitIds) => onChange({ traitIds })} />
     </Stack>
   );

@@ -23,6 +23,7 @@ export interface InventoryCategory {
 export interface InventoryTemplate {
   id: string;
   explicitQuality?: boolean;
+  layering?: { position: "under" | "over"; compatibleArmorTypeIds?: string[] };
   item: Omit<InventoryItem, "id">;
 }
 
@@ -39,9 +40,9 @@ const damageFields: InventoryFieldKey[] = ["slashing", "piercing", "bludgeoning"
 const fieldLayouts: Record<string, InventoryFieldKey[]> = {
   gear: qualityFields,
   weapon: [...qualityFields, "weaponGroup", "hands", "handling", "reachSticks", ...damageFields, "severity", "cooldown", "axeBlade"],
-  armor: [...qualityFields, "armorClass", "armorType", "protectionGrade", "coverage"],
+  armor: [...qualityFields, "armorClass", "armorType", "armorLayer", "protectionGrade", "coverage"],
   shield: [...qualityFields, "armorClass", "material", "size", "mount", "hands", "handling", "severity", "deployAsCover"],
-  helmet: [...qualityFields, "armorClass", "protectionGrade", "coverage", "raisedVisorCoverage"],
+  helmet: [...qualityFields, "armorClass", "armorLayer", "protectionGrade", "coverage", "raisedVisorCoverage"],
   potion: ["quality", "volumeLiters"],
   lubricant: ["quality", "volumeLiters"],
   food: [],
@@ -76,6 +77,8 @@ export const defaultInventoryConfig: InventoryConfig = {
     armor: "Броня",
     shield: "Щит",
     helmet: "Шлем",
+    belt: "Пояс",
+    backpack: "Рюкзак",
     consumables: "Расходный предмет",
     treasure: "Сокровище",
     other: "Прочее",

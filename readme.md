@@ -62,13 +62,25 @@ Use the sheet’s actions menu to duplicate or delete a character, or to export 
 
 **Import character** also converts older DND Helper ZIP saves containing `Config.json`, an optional portrait, and RTF notes. The converter matches class, race, branch ranks, and spell details against the corresponding installed rules configuration when available. It keeps unsupported legacy settings and original out-of-range values in the journal. Legacy RTF notes become plain-text journal entries.
 
-The wizard reads available levels, accumulated attribute points, and trait slots from the selected system's `levels.json`. Level 1 in the Gunter configuration starts with 66 attribute points. The creation ranges for base scores are 4–16 for attributes and 3–20 for skills. Each skill group gets its attribute's base score × the number of skills in the group × 0.6, rounded using the selected rounding rule. The group budget covers at least the minimum score for each skill. Starting items can be at most Poor quality.
+The wizard reads levels, point budgets, and trait slots from the selected system's `levels.json`. From step 2 onward, the header shows maximum HP and carry capacity as you change the draft, including bonuses from equipped starting items.
+
+Attributes start at 4 and skills at 3. Both cap at 30, including modifiers. Athletics automatically follows Strength and applies its own modifiers. It takes no skill points.
+
+At level 1 the wizard uses the system’s starting point budget. Level 2 allows free allocation within the score limits. From level 3, the wizard spends starting points first and shows the points earned since level 1 separately. For example, the Gunter configuration grants 66 starting attribute points, one more at level 2, and the next at level 6. A level 3 character can allocate 67 points.
+
+For each manually allocated skill group, the budget is the base attribute × number of skills × 0.6, rounded using the selected rule and raised to at least the minimum total for that group. Increasing the attribute grants the difference between the two rounded budgets. Starting items can be at most Poor quality at any level.
+
+## Application updates
+
+In Settings, select **Проверить обновления** to compare `version.txt` with published [GitHub releases](https://github.com/GunterSuperPenguin/LittleSlime-Characters/releases), including pre-releases. If a newer version is available, **Обновить** downloads its ZIP or opens the release page if there is no single ZIP to download.
+
+Save your changes, stop the app, and extract the ZIP into a new folder. Copy your `characters/`, `configs/`, and `settings.json` into that folder before launching the new version. If you use `LITTLESLIME_DATA_DIR`, keep pointing it at your existing data folder.
 
 ## Configuration
 
 In Settings, paste a link to a public GitHub repository, folder, or configuration file and use the GitHub download button. For example, paste the [dnd-configs-gunter repository link](https://github.com/GunterSuperPenguin/dnd-configs-gunter). A file link downloads the supported configuration files from its containing folder. To refresh the local copy, select the configuration and use its GitHub update button. Repository links follow the default branch, and links to commits stay pinned to that revision.
 
-Settings displays the name and author from `main.json` along with the loaded filenames and entry counts. Add local files to `configs/<config-id>/` and refresh the list, or import the catalog files together through Settings. Older configurations containing only `casts.json` still load. The app selects the bundled Günter configuration on first launch. Later selections are saved in `settings.json`.
+Settings displays the name and author from `main.json` along with the loaded filenames and entry counts. Add local files to `configs/<config-id>/` and refresh the list. Older configurations containing only `casts.json` still load. The app selects the bundled Günter configuration on first launch. Later selections are saved in `settings.json`.
 
 ## Characteristics and health
 
@@ -92,7 +104,7 @@ The active configuration supplies damage types and linked triggers in `TypesDama
 
 The **Wallet** in **Characteristics** holds up to 1,000 coins across platinum, gold, silver, and copper. Every 10 coins add 1 unit to the character's carried weight.
 
-Use **Add item** to create a custom item or start with a template from the active configuration. Search the template cards by name or filter them by category. Choose a card to fill in the editable item details, or choose **Custom item** to start from scratch. Changing the category changes the available fields. Format the description directly in the item editor. Click an item name to read its description. Use the row actions to duplicate or remove an item. Inventory copies start unequipped.
+Use **Add item** to create a custom item or start with a template from the active configuration. Search the template cards by name or filter them by category. Choose a card to fill in the editable item details, or choose **Custom item** to start from scratch. Changing the category changes the available fields. Format the description directly in the item editor. Click an item name to read its description. Use the pencil beside the item name to edit it. The adjacent buttons duplicate or remove the item. Inventory copies start unequipped.
 
 Weapon heaviness requires Strength equal to 20 × heaviness. Each missing Strength point adds a −2 combat roll penalty. After other damage modifiers, add 5 × quality rank × heaviness to the attack. For bladed weapons, this bonus counts as slashing damage. On a critical hit, add the heaviness bonus once after doubling the modified base damage.
 
@@ -112,9 +124,9 @@ In **Abilities**, choose a backstory and add traits from `traits.json`. The app 
 
 In **Journal**, create, duplicate, and remove notes. Only the journal offers font family and size controls. Both apply to the entire note.
 
-Journal notes, custom ability descriptions, and item descriptions show formatting as you type. Select text to toggle bold (**Ctrl+B**), italics (**Ctrl+I**), underline (**Ctrl+U**), or strikethrough. With no selection, the format applies to the next text you type. Use the list icons to start or switch between bulleted and numbered lists. Alignment applies to the whole note or description.
+Journal notes, custom ability descriptions, and item descriptions show formatting as you type. Select text to toggle bold (**Ctrl+B**), italics (**Ctrl+I**), underline (**Ctrl+U**), or strikethrough. With no selection, the format applies to the next text you type. Use the list icons to start or switch between bulleted and numbered lists. The alignment buttons affect the line at the cursor or the lines covered by a selection. A selection that ends at the start of the next line leaves that line unchanged.
 
-The app saves rich text as Markdown. Journal notes keep their existing layout fields. Non-default alignment in a description is stored in a leading Markdown comment so older readers can still display the text.
+The app stores line alignment in Markdown comments. Older notes and descriptions keep their original alignment as the default for lines without an override.
 
 ## Magic
 

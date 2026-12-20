@@ -104,7 +104,7 @@ export async function convertLegacyCharacter(
   })) as Character["attributes"];
   const skills = Object.fromEntries(skillGroups.flatMap(({ skills }) => skills.map(({ key, label }) => {
     const raw = integer(rawScores[legacyScoreKeys.indexOf(key)], skillMin);
-    const score = Math.max(skillMin, Math.min(skillMax, raw));
+    const score = key === "athletics" ? attributes.strength : Math.max(skillMin, Math.min(skillMax, raw));
     if (score !== raw) corrections[label] = raw;
     return [key, score];
   }))) as Character["skills"];

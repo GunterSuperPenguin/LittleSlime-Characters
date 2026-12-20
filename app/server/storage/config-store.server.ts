@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getConfigFileName, type ConfigSummary, type ConfigFiles } from "../../config/config";
 import { collectConfigFiles, maxConfigBytes, parseConfig, type LoadedConfig } from "../../config/config.server";
@@ -14,7 +14,6 @@ import {
   getErrorCode,
   isFolderId,
   findPath,
-  listFolders,
   writeAtomically,
   jsonText,
   listValidRecords,
@@ -133,45 +132,6 @@ export async function getSelectedConfig(configs?: readonly ConfigSummary[]): Pro
 export async function selectConfig(id: string): Promise<ConfigSummary> {
   const { summary } = await loadConfig(id);
   await updateSettings({ selectedConfigId: summary.id });
-  return summary;
-}
-
-export async function importConfig(id: string, uploads: readonly { name: string; contents: string }[] | string): Promise<ConfigSummary> {
-  const folder = id.trim().toLowerCase();
-  if (!isFolderId(folder)) {
-    throw new StorageError("В имени папки конфигурации должно быть от 1 до 64 символов: латинские буквы, цифры, дефисы или знаки подчёркивания. Начните с буквы или цифры.");
-  }
-  const files = collectConfigFiles(typeof uploads === "string" ? [{ name: "casts.json", contents: uploads }] : uploads);
-  const { summary } = parseConfig(folder, files);
-  const existing = await listFolders(configsDirectory);
-  if (existing.some((id) => id.toLowerCase() === folder)) {
-    throw new StorageError(`Папка «${folder}» уже существует.`, 409);
-  }
-  await mkdir(configsDirectory, { recursive: true });
-  const destination = join(configsDirectory, folder);
-  const staging = await mkdtemp(join(configsDirectory, ".import-"));
-  try {
-    for (const [name, contents] of Object.entries(files)) {
-      await writeFile(join(staging, name), contents, { encoding: "utf8", flag: "wx" });
-    }
-    try {
-      await rename(staging, destination);
-    } catch (error) {
-      if (await findPath(destination)) {
-        throw new StorageError(`Папка «${folder}» уже существует.`, 409);
-      }
-      throw error;
-    }
-  } finally {
-    await rm(staging, { recursive: true, force: true });
-  }
-  try {
-    await updateSettings({ selectedConfigId: folder });
-  } catch (error) {
-    for (const name of summary.files) await rm(join(destination, name), { force: true });
-    await rmdir(destination);
-    throw error;
-  }
   return summary;
 }
 

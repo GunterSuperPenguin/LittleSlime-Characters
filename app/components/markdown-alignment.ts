@@ -12,3 +12,11 @@ export function readAlignment(markdown: string) {
 export function withAlignment(body: string, alignment: TextAlignment) {
   return alignment === "left" || !body ? body : `<!--align:${alignment}-->\n\n${body}`;
 }
+
+// A trailing comment belongs to one text block. It follows inline formatting
+// so it cannot change the interpretation of a heading, bullet or task marker.
+export const lineAlignmentPattern = /<!--line:(left|center|right|justify)-->$/;
+
+export function alignmentMarker(alignment: TextAlignment | null) {
+  return alignment ? `<!--line:${alignment}-->` : "";
+}

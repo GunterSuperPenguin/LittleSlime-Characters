@@ -1,6 +1,6 @@
 import { add, calculationPrecision, defaultRoundingMode, divide, multiply, type RoundingMode } from "../utils/math";
 import { inventoryCatalogFiles } from "../features/inventory/inventory-config";
-import type { AttributeKey, Character, SkillKey } from "../models/character";
+import { scoreMax, type AttributeKey, type Character, type SkillKey } from "../models/character";
 
 export const configFileNames = [
   "casts.json",
@@ -121,6 +121,17 @@ export function findConfigIdentity(
   );
 }
 
+// Only changes to the Strength value carry over. Athletics has its own roll modifiers.
+export function finalizeScores(scores: CharacterScores, previousStrength: number) {
+  scores.strength.value = Math.min(scoreMax, scores.strength.value);
+  const delta = scores.strength.value - previousStrength;
+  if (delta) {
+    scores.athletics.value += delta;
+    scores.athletics.sources.push({ kind: "bonus", name: "Сила", value: delta, roll: 0 });
+  }
+  for (const score of Object.values(scores)) score.value = Math.min(scoreMax, score.value);
+}
+
 export function calculateCharacterScores(
   character: Character,
   race: ConfigIdentity | undefined,
@@ -131,9 +142,9 @@ export function calculateCharacterScores(
     { kind: "class", identity: characterClass },
   ] as const;
   const development = getClassDevelopmentTiers(characterClass, character.classDevelopment);
-  const baseScores = { ...character.attributes, ...character.skills };
+  const baseScores = { ...character.attributes, ...character.skills, athletics: character.attributes.strength };
 
-  return Object.fromEntries(
+  const scores = Object.fromEntries(
     Object.entries(baseScores).map(([key, base]) => {
       const sources = identities.flatMap(({ kind, identity }) => {
         const modifier = identity?.statModifiers[key as ScoreKey];
@@ -160,6 +171,8 @@ export function calculateCharacterScores(
       return [key, { base, value, rollBonus, sources }];
     })
   ) as CharacterScores;
+  finalizeScores(scores, character.attributes.strength);
+  return scores;
 }
 
 export function calculateMaxHealth(

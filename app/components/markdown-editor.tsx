@@ -10,7 +10,7 @@ import { EditorView } from "prosemirror-view";
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { readAlignment, withAlignment, type TextAlignment } from "./markdown-alignment";
 import { markdownParser, markdownSerializer } from "./markdown-document";
-import { createEditorState, isActive, toggleFormat, type Format } from "./markdown-editing";
+import { alignLines, createEditorState, isActive, selectionAlignment, toggleFormat, type Format } from "./markdown-editing";
 import "prosemirror-view/style/prosemirror.css";
 import "./markdown.css";
 
@@ -76,7 +76,6 @@ type EditorProps = {
   required?: boolean;
   layout?: {
     alignment: TextAlignment;
-    onAlign: (alignment: TextAlignment) => void;
     style: CSSProperties;
     controls: ReactNode;
   };
@@ -88,18 +87,15 @@ export function MarkdownEditor({ label, value, onChange, maxLength, required, la
   const view = useRef<EditorView | null>(null);
   const [state, setState] = useState<EditorState>();
   const [tooLong, setTooLong] = useState(false);
-  const [emptyAlignment, setEmptyAlignment] = useState<TextAlignment>("left");
-  const { body, alignment } = layout
-    ? { body: value, alignment: layout.alignment }
-    : value ? readAlignment(value) : { body: "", alignment: emptyAlignment };
+  // Legacy note settings and description headers are inherited defaults only.
+  const { body, alignment } = layout ? { body: value, alignment: layout.alignment } : readAlignment(value);
   const lastBody = useRef(body);
 
-  function save(nextBody: string, align = alignment) {
-    const next = layout ? nextBody : withAlignment(nextBody, align);
+  function save(nextBody: string) {
+    const next = layout ? nextBody : withAlignment(nextBody, alignment);
     setTooLong(next.length > maxLength);
     if (next.length > maxLength) return false;
     lastBody.current = nextBody;
-    if (!nextBody) setEmptyAlignment(align);
     if (next !== value) onChange(next);
     return true;
   }
@@ -162,11 +158,13 @@ export function MarkdownEditor({ label, value, onChange, maxLength, required, la
   }
 
   function align(next: TextAlignment) {
-    if (layout) layout.onAlign(next);
-    else save(body, next);
-    view.current?.focus();
+    const editor = view.current;
+    if (!editor) return;
+    alignLines(next, alignment)(editor.state, editor.dispatch);
+    editor.focus();
   }
 
+  const selectedAlignment = state ? selectionAlignment(state, alignment) : alignment;
   const active = (format: Format) => !!state && isActive(state, format);
   return (
     <div className="markdown-editor">
@@ -174,7 +172,7 @@ export function MarkdownEditor({ label, value, onChange, maxLength, required, la
       <Group className="markdown-tools" gap="xs" role="group" aria-label="Форматирование текста">
         <ToolGroup tools={marks} active={active} apply={apply} />
         <ToolGroup tools={lists} active={active} apply={apply} />
-        <ToolGroup tools={alignments} active={(option) => alignment === option} apply={align} />
+        <ToolGroup tools={alignments} active={(option) => selectedAlignment === option} apply={align} />
         {layout?.controls}
       </Group>
       <div ref={host} style={{ ...layout?.style, textAlign: alignment }} />

@@ -2,6 +2,7 @@ import { applyBonusFlag, applyBonusNumber, evaluateBonusRules, type BonusRule } 
 import {
   calculateCharacterScores,
   calculateMaxHealth,
+  finalizeScores,
   getClassDevelopmentTiers,
   normalizeConfigIdentity,
   type CharacterScores,
@@ -99,6 +100,7 @@ export function calculateCharacterRules(
   damageEffects: readonly DamageEffect[] = [],
 ) {
   const scores = calculateCharacterScores(character, race, characterClass);
+  const initialStrength = scores.strength.value;
   const itemBuffs = equippedItemBuffs(character.inventory, inventoryConfig);
   for (const buff of itemBuffs) {
     if ((buff.target !== "stat_value" && buff.target !== "stat_roll") || buff.stat === undefined || buff.value === undefined) continue;
@@ -119,12 +121,14 @@ export function calculateCharacterRules(
     }
   }
   const status = applyStatusEffects(scores, character.statusEffects ?? [], damageEffects);
+  finalizeScores(scores, initialStrength);
   const healthMultiplier = characterClass?.healthMultiplier ?? 1;
   const variables = formulaVariables(scores, character.level, healthMultiplier, roundingMode);
   const classIds = characterClass?.aliases ?? [character.characterClass];
   const scoreRules = evaluateBonusRules(bonuses, variables, classIds)
     .filter(({ effects }) => effects.some(({ target }) => scoreKeys.has(target)));
 
+  const beforeBonuses = scores.strength.value;
   // Evaluate score bonuses once so rules cannot trigger each other recursively.
   for (const rule of scoreRules) {
     for (const target of new Set(rule.effects.map(({ target }) => target))) {
@@ -139,6 +143,7 @@ export function calculateCharacterRules(
     }
   }
 
+  finalizeScores(scores, beforeBonuses);
   const applied = evaluateBonusRules(bonuses, formulaVariables(scores, character.level, healthMultiplier, roundingMode), classIds)
     .flatMap((rule) => {
       // The old Constitution rule replaced base HP with just the level bonus.

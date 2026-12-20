@@ -102,6 +102,15 @@ function weaponDamage(entry: RecordData, damageTypes: Map<string, string>): Part
   return result;
 }
 
+function templateLayering(value: unknown): InventoryTemplate["layering"] {
+  if (!isRecord(value) || (value.position !== "under" && value.position !== "over")) return undefined;
+  const ids = value.compatible_armor_type_ids;
+  return {
+    position: value.position,
+    ...(Array.isArray(ids) ? { compatibleArmorTypeIds: ids.map(refId).filter(Boolean) } : {}),
+  };
+}
+
 function templateDetails(entry: RecordData): NonNullable<InventoryItem["details"]> {
   const values: Partial<Record<InventoryDetailKey, unknown>> = {
     weaponGroup: typeof entry.item_category === "string" && inventoryCategoryId(entry.item_category) === "weapon" ? entry.category : undefined,
@@ -193,6 +202,8 @@ export function parseInventoryConfig(files: ConfigFiles, damageTypes: RecordData
         .filter((value): value is string => typeof value === "string" && value.trim() !== "").join("\n\n")
       : "";
     const details = templateDetails(entry);
+    const layering = templateLayering(entry.layering);
+    if (layering) details.armorLayer = layering.position;
     const item: InventoryTemplate["item"] = {
       ...defaults,
       ...weaponDamage(entry, damageSlugs),
@@ -208,7 +219,12 @@ export function parseInventoryConfig(files: ConfigFiles, damageTypes: RecordData
       ...(entry.ignores_armor_type_penalties === true ? { ignoresArmorTypePenalties: true } : {}),
       ...(Object.keys(details).length ? { details } : {}),
     };
-    config.templates.push({ id, item, ...(number(entry.quality) === undefined ? {} : { explicitQuality: true }) });
+    config.templates.push({
+      id,
+      item,
+      ...(layering ? { layering } : {}),
+      ...(number(entry.quality) === undefined ? {} : { explicitQuality: true }),
+    });
   }
 
   for (const filename of inventoryCatalogFiles) {

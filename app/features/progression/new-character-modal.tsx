@@ -17,7 +17,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useFetcher } from "@remix-run/react";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { Copy, Heart, Plus, Scale, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { calculateCharacterRules } from "../character/character-rules";
 import { findConfigIdentity, type ConfigSummary } from "../../config/config";
@@ -113,8 +113,12 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
   const { classPoints, abilityPoints } = getCreationProgression(levels, draft.level);
   const origins = catalog?.traits.filter(({ category }) => category === "origin") ?? [];
   const origin = origins.find(({ id }) => id === draft.backstoryId);
-  const statRules = catalog && stage === 3
-    ? calculateCharacterRules({ ...character, inventory: [] }, race, classDefinition, catalog.bonuses, catalog.roundingMode)
+  const preview = catalog && stage > 0
+    ? calculateCharacterRules(character, race, classDefinition, catalog.bonuses, catalog.roundingMode, catalog.inventory)
+    : undefined;
+  // Trait prerequisites exclude equipment, including when returning from the inventory step.
+  const traitScores = catalog && stage === 3 && draft.inventory.some((item) => item.equipped)
+    ? calculateCharacterRules({ ...character, inventory: [] }, race, classDefinition, catalog.bonuses, catalog.roundingMode).scores
     : undefined;
   const startingItems = catalog && stage === 4 ? startingInventoryConfig(catalog.inventory) : undefined;
 
@@ -179,8 +183,24 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
   const createError = create.data && !create.data.ok ? create.data.message : "";
   const notice = error || (stage === 0 && optionsData && !optionsData.ok ? optionsData.message : "") || createError;
 
+  const title = (
+    <Group component="span" gap="sm">
+      Новый персонаж
+      {preview && (
+        <Group component="span" gap="xs" aria-live="polite">
+          <Badge component="span" variant="light" color="pink" leftSection={<Heart size={14} aria-hidden="true" />}>
+            Макс. ХП: {numberFormat.format(preview.maxHealth)}
+          </Badge>
+          <Badge component="span" variant="light" leftSection={<Scale size={14} aria-hidden="true" />}>
+            Грузоподъёмность: {numberFormat.format(preview.carryCapacity)}
+          </Badge>
+        </Group>
+      )}
+    </Group>
+  );
+
   return (
-    <Modal opened onClose={onClose} title="Новый персонаж" size="xl" centered closeOnEscape={!busy} closeOnClickOutside={!busy} withCloseButton={!busy}>
+    <Modal opened onClose={onClose} title={title} size="xl" centered closeOnEscape={!busy} closeOnClickOutside={!busy} withCloseButton={!busy}>
       <Stack gap="md">
         <Group gap="xs" justify="space-between">
           <Title order={2} size="h4">{stages[stage]}</Title>
@@ -288,8 +308,8 @@ export function NewCharacterModal({ configs, selectedConfigId, onClose, onCreate
           </>
         )}
 
-        {stage === 3 && catalog && statRules && (
-          <CreationStats character={character} scores={statRules.scores} catalog={catalog.traits} levels={catalog.levels}
+        {stage === 3 && catalog && preview && (
+          <CreationStats character={character} scores={preview.scores} traitScores={traitScores} catalog={catalog.traits} levels={catalog.levels}
             roundingMode={catalog.roundingMode} onChange={patch} />
         )}
 

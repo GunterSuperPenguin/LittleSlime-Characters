@@ -1,7 +1,7 @@
 import type { ConfigLevel, ConfigTrait } from "../../config/config";
 import { canChooseCreationTraits, getCreationSkillBudget } from "./creation";
 import type { RoundingMode } from "../../utils/math";
-import { attributeDefinitions, skillGroups, type Character } from "../../models/character";
+import { attributeDefinitions, attributeMax, allocatedSkillGroups, skillMax, type Character } from "../../models/character";
 
 export type LevelUpChoices = Pick<Character, "level" | "attributes" | "skills" | "traitIds" | "classDevelopment">;
 
@@ -22,7 +22,7 @@ export function spentAttributePoints(base: Character["attributes"], next: Charac
 }
 
 export function getLevelUpSkillGroups(base: LevelUpChoices, next: LevelUpChoices, roundingMode: RoundingMode) {
-  return skillGroups.map(({ attribute, skills }) => ({
+  return allocatedSkillGroups.map(({ attribute, skills }) => ({
     attribute,
     skills,
     earned: getCreationSkillBudget(next.attributes[attribute], skills.length, roundingMode)
@@ -39,13 +39,15 @@ export function validateLevelUpChoices(
   roundingMode: RoundingMode,
 ): string | null {
   if (next.level !== reward.level) return "Доступный уровень изменился. Откройте окно повышения снова.";
-  if (attributeDefinitions.some(({ key }) => next.attributes[key] < base.attributes[key])
+  if (attributeDefinitions.some(({ key }) => !Number.isInteger(next.attributes[key])
+    || next.attributes[key] < base.attributes[key] || next.attributes[key] > attributeMax)
     || spentAttributePoints(base.attributes, next.attributes) > reward.statPoints) {
     return "Распределите только очки характеристик, полученные на этом уровне.";
   }
 
   for (const { earned, spent, skills } of getLevelUpSkillGroups(base, next, roundingMode)) {
-    if (spent > earned || skills.some(({ key }) => next.skills[key] < base.skills[key])) {
+    if (spent > earned || skills.some(({ key }) => !Number.isInteger(next.skills[key])
+      || next.skills[key] < base.skills[key] || next.skills[key] > skillMax)) {
       return "Распределите только полученные очки навыков в соответствующих группах.";
     }
   }

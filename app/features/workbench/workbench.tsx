@@ -309,7 +309,7 @@ export default function Workbench() {
             </span>
           </button>
           <p className="workbench-version" aria-label={`Версия ${version}`}>
-            v{version}
+            {version ? `v${version}` : "—"}
           </p>
         </div>
       </aside>
@@ -518,6 +518,7 @@ export default function Workbench() {
                 </Tabs.Panel>
                 <Tabs.Panel value="inventory">
                   <Inventory
+                    editing={editing}
                     key={draft.id}
                     character={draft}
                     config={inventoryConfig}
@@ -580,6 +581,7 @@ export default function Workbench() {
       ) : null}
       {modal === "settings" ? (
         <SettingsModal
+          version={version}
           configs={configs}
           activeConfig={activeConfig}
           roundingOverride={roundingOverride}

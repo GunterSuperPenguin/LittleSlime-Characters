@@ -4,6 +4,7 @@ import { InputRule, inputRules, textblockTypeInputRule, undoInputRule, wrappingI
 import { keymap } from "prosemirror-keymap";
 import { liftListItem, sinkListItem, splitListItem, wrapRangeInList } from "prosemirror-schema-list";
 import { AllSelection, EditorState, TextSelection, type Command, type Selection } from "prosemirror-state";
+import type { TextAlignment } from "./markdown-alignment";
 import { markdownParser, schema } from "./markdown-document";
 
 const { nodes, marks } = schema;
@@ -101,4 +102,67 @@ const plugins = [
 
 export function createEditorState(body: string) {
   return EditorState.create({ doc: markdownParser.parse(body), plugins });
+}
+
+// Positions are relative to the original document. A range ending at the
+// beginning of a line excludes it, even for a backward selection.
+function selectedLines(state: EditorState, fallback: TextAlignment) {
+  const { from, to, empty } = state.selection;
+  const blocks: { pos: number; before?: number; after?: number; alignment: TextAlignment; base: TextAlignment }[] = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isTextblock) return;
+    if (!empty && to === pos + 1) return false;
+    const base = node.attrs.align ?? fallback;
+    const block = { pos, base, alignment: node.attrs.textAlign ?? base };
+    let before: number | undefined;
+    let after: number | undefined;
+    // A hard break belongs to the preceding line. Only the two boundaries
+    // of the selection may need splitting, even across many selected lines.
+    function boundary(at: number) {
+      if (at < from) before = at;
+      else if (after === undefined && at + 1 >= to) after = at;
+    }
+    node.forEach((child, offset) => {
+      const start = pos + 1 + offset;
+      if (child.type === nodes.hard_break) boundary(start);
+      if (child.isText && node.type.spec.code) {
+        for (const match of child.text!.matchAll(/\n/g)) boundary(start + match.index);
+      }
+    });
+    blocks.push({ ...block, before, after });
+    return false;
+  });
+  return blocks;
+}
+
+export function selectionAlignment(state: EditorState, fallback: TextAlignment) {
+  const lines = selectedLines(state, fallback);
+  const alignment = lines[0]?.alignment;
+  return lines.every((line) => line.alignment === alignment) ? alignment : undefined;
+}
+
+export function alignLines(alignment: TextAlignment, fallback: TextAlignment = "left"): Command {
+  return (state, dispatch) => {
+    const tr = state.tr;
+    function split(at: number) {
+      // Split first so the two ends of the old line break map to opposite sides.
+      tr.split(at).delete(at + 2, at + 3);
+    }
+
+    for (const line of selectedLines(state, fallback).reverse()) {
+      if (line.alignment === alignment) continue;
+      if (line.after !== undefined) split(line.after);
+      if (line.before !== undefined) split(line.before);
+      const pos = line.before === undefined ? line.pos : line.before + 1;
+      tr.setNodeAttribute(pos, "textAlign", alignment === line.base ? null : alignment);
+    }
+    if (!tr.docChanged) return false;
+    const { anchor, head } = state.selection;
+    if (state.selection instanceof TextSelection) {
+      tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(anchor, -1), tr.mapping.map(head, -1)));
+    }
+    tr.setStoredMarks(state.storedMarks);
+    dispatch?.(tr);
+    return true;
+  };
 }

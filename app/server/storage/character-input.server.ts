@@ -1,6 +1,7 @@
 import { maxAvatarBytes, readAvatarDataUrl } from "../../features/character/avatar";
 import { maxConfigBytes } from "../../config/config.server";
 import { inventoryFields, type InventoryFieldKey, itemQualities, type InventoryItem } from "../../models/inventory";
+import { equipmentSlots, maxLimbCount, requiredLimbs, type Equipment } from "../../features/inventory/equipment";
 import { inventoryCategoryId } from "../../features/inventory/inventory-config";
 import { readItemBuffs } from "../../features/inventory/item-buffs.server";
 import { isRecord, StorageError } from "./storage-json.server";
@@ -50,11 +51,15 @@ function readScores<Key extends string>(
   fields: readonly { key: Key; label: string }[],
   min: number,
   max: number,
+  clampStoredScores: boolean,
 ): Record<Key, number> {
   if (!isRecord(value)) {
     throw new StorageError("Значения характеристик и навыков должны быть указаны по именам.");
   }
-  return Object.fromEntries(fields.map(({ key, label }) => [key, readNumber(value[key], label, min, max)])) as Record<Key, number>;
+  return Object.fromEntries(fields.map(({ key, label }) => {
+    const score = readNumber(value[key], label, min, clampStoredScores ? Number.MAX_SAFE_INTEGER : max);
+    return [key, Math.min(score, max)];
+  })) as Record<Key, number>;
 }
 
 function readInventoryDetails(value: unknown): InventoryItem["details"] {
@@ -138,6 +143,38 @@ function readInventory(value: unknown): InventoryItem[] {
   });
 }
 
+function readEquipment(value: unknown, inventory: InventoryItem[]): Equipment {
+  if (!isRecord(value) || !isRecord(value.slots)) throw new StorageError("Некорректная схема экипировки.");
+  const limbCount = readNumber(value.limbCount, "Количество конечностей", 1, maxLimbCount);
+  const allowed = equipmentSlots(limbCount);
+  const items = new Map(inventory.map((item) => [item.id, item]));
+  const slots: Equipment["slots"] = {};
+  const occupied = new Map<InventoryItem, number>();
+  for (const [key, id] of Object.entries(value.slots)) {
+    const slot = readChoice(key, allowed, "Ячейка экипировки");
+    const item = items.get(readText(id, "Идентификатор предмета", 100, true));
+    if (!item?.equipped) throw new StorageError("В ячейке должен быть экипированный предмет из инвентаря.");
+    const categories = slot.startsWith("limb") ? ["weapon", "shield", "catalyst"]
+      : slot.startsWith("head") ? ["helmet"]
+      : slot.startsWith("torso") ? ["armor"] : ["belt"];
+    if (!categories.includes(item.category)) throw new StorageError("Предмет не подходит для этой ячейки экипировки.");
+    if (slot.startsWith("limb")) {
+      occupied.set(item, (occupied.get(item) ?? 0) + 1);
+    } else if (Object.values(slots).includes(item.id)) {
+      throw new StorageError("Этот предмет уже занимает другую ячейку экипировки.");
+    }
+    slots[slot] = item.id;
+  }
+  // Older imports may only carry hand requirements in the active catalog.
+  for (const [item, count] of occupied) {
+    const hands = item.details?.hands;
+    if (typeof hands === "number" && count !== requiredLimbs(item.category, hands)) {
+      throw new StorageError("Количество занятых конечностей не соответствует предмету.");
+    }
+  }
+  return { limbCount, slots };
+}
+
 function readCharacterEntries<T>(
   value: unknown,
   label: string,
@@ -184,7 +221,7 @@ function readActiveSpellIds(value: unknown, spells: readonly Spell[]): string[] 
   return [...active];
 }
 
-export function readCharacter(value: unknown): Character {
+export function readCharacter(value: unknown, { clampStoredScores = false } = {}): Character {
   if (!isRecord(value) || !isFolderId(value.id)) {
     throw new StorageError("Некорректный идентификатор персонажа.");
   }
@@ -231,6 +268,10 @@ export function readCharacter(value: unknown): Character {
   if (value.avatar != null && !avatar) {
     throw new StorageError(`Аватар должен быть изображением PNG, JPEG, SVG, GIF или WebP размером до ${maxAvatarBytes / 1024 / 1024} МиБ.`);
   }
+  const level = readNumber(value.level, "Уровень", 1, 999);
+  const attributes = readScores(value.attributes, attributeDefinitions, attributeMin, attributeMax, clampStoredScores);
+  const skillValues = isRecord(value.skills) ? { ...value.skills, athletics: attributes.strength } : value.skills;
+  const inventory = readInventory(value.inventory);
   return {
     backstoryId: value.backstoryId == null ? null : readText(value.backstoryId, "Идентификатор происхождения", 100, true),
     traitIds,
@@ -241,16 +282,17 @@ export function readCharacter(value: unknown): Character {
     ...(value.avatar === undefined ? {} : { avatar }),
     ancestry: readText(value.ancestry, "Раса", 100),
     characterClass: readText(value.characterClass, "Класс", 100),
-    level: readNumber(value.level, "Уровень", 1, 999),
+    level,
     health: readNumber(value.health, "Текущие ХП", Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
     ...(value.maxHealthLoss === undefined ? {} : {
       maxHealthLoss: readNumber(value.maxHealthLoss, "Потеря максимальных ХП", 0, Number.MAX_SAFE_INTEGER),
     }),
     ...(statusEffects === undefined ? {} : { statusEffects }),
-    attributes: readScores(value.attributes, attributeDefinitions, attributeMin, attributeMax),
-    skills: readScores(value.skills, skills, skillMin, skillMax),
+    attributes,
+    skills: readScores(skillValues, skills, skillMin, skillMax, clampStoredScores),
     wallet: readWallet(value.wallet),
-    inventory: readInventory(value.inventory),
+    inventory,
+    ...(value.equipment === undefined ? {} : { equipment: readEquipment(value.equipment, inventory) }),
     abilities: readCharacterEntries(value.abilities, "Способности", (entry, id) => ({
       id,
       name: readText(entry.name, "Название способности", 100, true),

@@ -8,6 +8,7 @@ import {
   attributeDefinitions,
   coinDenominations,
   maxWalletCoins,
+  setBaseAttribute,
   skillGroups,
   skillMax,
   skillMin,
@@ -53,6 +54,7 @@ function IntegerInput({ label, value, min, max, onChange, compact, strict }: Int
       min={min}
       max={max}
       clampBehavior={strict ? "strict" : "none"}
+      isAllowed={({ floatValue }) => floatValue === undefined || floatValue <= max}
       allowNegative={min < 0}
       allowDecimal={false}
       allowLeadingZeros={false}
@@ -211,7 +213,7 @@ export function Characteristics({ character, onChange, onEdit, editing, classes,
                         value={score.base}
                         min={attributeMin}
                         max={attributeMax}
-                        onChange={(value) => onEdit({ ...character, attributes: { ...character.attributes, [key]: value } })}
+                        onChange={(value) => onEdit({ ...character, ...setBaseAttribute(character, key, value) })}
                         compact
                       /> : <Text fw={700} lh={1.1}>{score.base}</Text>}
                       <Text size="xs" className="sheet-muted">База</Text>
@@ -255,7 +257,7 @@ export function Characteristics({ character, onChange, onEdit, editing, classes,
                               <span className={score.sources.length ? "score-modifier-label" : undefined}>{label}</span>
                             </Table.Th>
                             <Table.Td>
-                              {editing ? <IntegerInput
+                              {editing && key !== "athletics" ? <IntegerInput
                                 label={`${label} — базовое значение`}
                                 value={score.base}
                                 min={skillMin}

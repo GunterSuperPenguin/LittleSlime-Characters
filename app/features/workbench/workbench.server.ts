@@ -12,7 +12,6 @@ import {
   downloadGitHubConfig,
   getRoundingMode,
   getSelectedConfig,
-  importConfig,
   listConfigs,
   loadConfig,
   saveRoundingMode,
@@ -20,7 +19,6 @@ import {
   updateGitHubConfig,
 } from "../../server/storage/config-store.server";
 import { getVersion } from "../../server/storage/files.server";
-import { maxConfigBytes } from "../../config/config.server";
 import { StorageError } from "../../server/storage/storage-json.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -28,7 +26,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const [characters, configs, version, roundingOverride] = await Promise.all([
     listCharacters(),
     listConfigs(),
-    getVersion(),
+    getVersion().catch(() => ""),
     getRoundingMode(),
   ]);
   const id =
@@ -68,7 +66,6 @@ export type Intent =
   | "save-character"
   | "level-up-character"
   | "load-config"
-  | "import-config"
   | "save-rounding"
   | "download-github-config"
   | "update-github-config";
@@ -179,33 +176,6 @@ export async function action({ request }: ActionFunctionArgs) {
           ok: true,
           intent: "save-rounding",
           message: "Правило округления сохранено.",
-        });
-      }
-      case "import-config": {
-        const uploads = form.getAll("files").concat(form.getAll("file"));
-        if (uploads.length === 0) {
-          throw new StorageError("Выберите файлы конфигурации для импорта.");
-        }
-        const files = [];
-        for (const file of uploads) {
-          if (typeof file === "string" || !file.name || file.size === 0) {
-            throw new StorageError(
-              "У каждого файла конфигурации должно быть имя и содержимое."
-            );
-          }
-          if (file.size > maxConfigBytes) {
-            throw new StorageError(
-              "Размер каждого файла конфигурации не должен превышать 5 МиБ.",
-              413
-            );
-          }
-          files.push({ name: file.name, contents: await file.text() });
-        }
-        const config = await importConfig(formText(form, "configId"), files);
-        return json<ActionResult>({
-          ok: true,
-          intent: "import-config",
-          message: `Конфигурация «${config.name}» импортирована и загружена.`,
         });
       }
       default:

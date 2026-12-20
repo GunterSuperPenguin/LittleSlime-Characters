@@ -9,14 +9,12 @@ import {
   type ConfigTraitChoice,
 } from "../../config/config";
 import { defaultRoundingMode, multiply, type RoundingMode } from "../../utils/math";
-import { attributeDefinitions, skillGroups, type Character } from "../../models/character";
+import {
+  allocatedSkillGroups, attributeDefinitions, attributeMax, attributeMin, skillGroups, skillMax, skillMin, type Character,
+} from "../../models/character";
 import { itemQualities } from "../../models/inventory";
 import { traitBlock } from "../character/traits";
 
-export const attributeCreationMin = 4;
-export const attributeCreationMax = 16;
-export const skillCreationMin = 3;
-export const skillCreationMax = 20;
 export const startingItemMaxQuality = "Poor";
 
 const fallbackLevels: readonly ConfigLevel[] = [{
@@ -34,8 +32,8 @@ export function getCreationLevels(levels: readonly ConfigLevel[]): readonly Conf
 
 export function createInitialCreationScores(): Pick<Character, "attributes" | "skills"> {
   return {
-    attributes: Object.fromEntries(attributeDefinitions.map(({ key }) => [key, attributeCreationMin])) as Character["attributes"],
-    skills: Object.fromEntries(skillGroups.flatMap(({ skills }) => skills.map(({ key }) => [key, skillCreationMin]))) as Character["skills"],
+    attributes: Object.fromEntries(attributeDefinitions.map(({ key }) => [key, attributeMin])) as Character["attributes"],
+    skills: Object.fromEntries(skillGroups.flatMap(({ skills }) => skills.map(({ key }) => [key, key === "athletics" ? attributeMin : skillMin]))) as Character["skills"],
   };
 }
 
@@ -97,7 +95,7 @@ export function validateCreationDevelopment(
 
 export function getCreationSkillBudget(attributePoints: number, skillCount: number, mode: RoundingMode = defaultRoundingMode): number {
   const budget = multiply(attributePoints * skillCount, 0.6, mode);
-  return Math.max(skillCreationMin * skillCount, budget);
+  return Math.max(skillMin * skillCount, budget);
 }
 
 export function getCreationTraitChoices(levels: readonly ConfigLevel[], level: number): ConfigTraitChoice[] {
@@ -125,28 +123,47 @@ export function canChooseCreationTraits(traits: readonly ConfigTrait[], choices:
   return traits.every((trait) => match(trait, new Set()));
 }
 
-export function validateCreationScores(character: Pick<Character, "attributes" | "skills">, statPoints: number, mode: RoundingMode = defaultRoundingMode): string | null {
-  let spent = 0;
+type CreationScores = Pick<Character, "level" | "attributes" | "skills">;
+
+export function getCreationAllocation(character: CreationScores, levels: readonly ConfigLevel[], mode: RoundingMode) {
+  const { level, attributes, skills } = character;
+  const starting = getCreationProgression(levels, 1).statPoints;
+  const earned = getCreationProgression(levels, level).statPoints - starting;
+  const spent = attributeDefinitions.reduce((total, { key }) => total + attributes[key], 0);
+  // Level 2 retains free allocation. Above it, only level rewards extend the starting pool.
+  const budgeted = level !== 2;
+  const groups = allocatedSkillGroups.map(({ attribute, skills: fields }) => ({
+    attribute,
+    fields,
+    spent: fields.reduce((total, { key }) => total + skills[key], 0),
+    // Level-up grants are differences of rounded group budgets. Their sum gives this final budget.
+    budget: budgeted ? getCreationSkillBudget(attributes[attribute], fields.length, mode) : undefined,
+  }));
+  return {
+    starting, earned, spent, groups,
+    budget: budgeted ? starting + earned : undefined,
+  };
+}
+
+export function validateCreationScores(character: CreationScores, levels: readonly ConfigLevel[], mode: RoundingMode = defaultRoundingMode): string | null {
   for (const { key, label } of attributeDefinitions) {
     const value = character.attributes[key];
-    if (!Number.isInteger(value) || value < attributeCreationMin || value > attributeCreationMax) {
-      return `Характеристика «${label}» должна быть от ${attributeCreationMin} до ${attributeCreationMax}.`;
+    if (!Number.isInteger(value) || value < attributeMin || value > attributeMax) {
+      return `Характеристика «${label}» должна быть от ${attributeMin} до ${attributeMax}.`;
     }
-    spent += value;
   }
-  if (spent > statPoints) return `Можно распределить не больше ${statPoints} очков характеристик.`;
-
-  for (const { attribute, skills } of skillGroups) {
-    let groupSpent = 0;
-    for (const { key, label } of skills) {
+  const allocation = getCreationAllocation(character, levels, mode);
+  if (allocation.budget !== undefined && allocation.spent > allocation.budget) {
+    return `Можно распределить не больше ${allocation.budget} очков характеристик.`;
+  }
+  for (const { attribute, fields, spent, budget } of allocation.groups) {
+    for (const { key, label } of fields) {
       const value = character.skills[key];
-      if (!Number.isInteger(value) || value < skillCreationMin || value > skillCreationMax) {
-        return `Навык «${label}» должен быть от ${skillCreationMin} до ${skillCreationMax}.`;
+      if (!Number.isInteger(value) || value < skillMin || value > skillMax) {
+        return `Навык «${label}» должен быть от ${skillMin} до ${skillMax}.`;
       }
-      groupSpent += value;
     }
-    const budget = getCreationSkillBudget(character.attributes[attribute], skills.length, mode);
-    if (groupSpent > budget) {
+    if (budget !== undefined && spent > budget) {
       const label = attributeDefinitions.find(({ key }) => key === attribute)?.label;
       return `На навыки группы «${label}» можно распределить не больше ${budget} очков.`;
     }
@@ -181,8 +198,7 @@ export function validateCreation(character: Character, config: {
   const background = origins.find(({ id }) => id === character.backstoryId);
   if ((character.backstoryId || origins.length) && !background) return "Выберите происхождение из конфигурации системы.";
 
-  const progression = getCreationProgression(config.levels, character.level);
-  const scoreError = validateCreationScores(character, progression.statPoints, mode);
+  const scoreError = validateCreationScores(character, config.levels, mode);
   if (scoreError) return scoreError;
 
   const traitById = new Map(config.traits.filter(({ category }) => category !== "origin").map((trait) => [trait.id, trait]));

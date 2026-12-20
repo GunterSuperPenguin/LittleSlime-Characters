@@ -41,7 +41,7 @@ export async function findPath(path: string) {
   }
 }
 
-export async function listFolders(directory: string): Promise<string[]> {
+async function listFolders(directory: string): Promise<string[]> {
   const entry = await findPath(directory);
   if (!entry) {
     return [];

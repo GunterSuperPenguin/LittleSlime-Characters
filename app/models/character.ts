@@ -1,11 +1,13 @@
 import type { StatusEffect } from "../features/damage/damage-config";
+import type { Equipment } from "../features/inventory/equipment";
 import { add, calculationPrecision, defaultRoundingMode, divide, subtract, type RoundingMode } from "../utils/math";
 import type { InventoryItem } from "./inventory";
 
 export const attributeMin = 4;
-export const attributeMax = 20;
+export const scoreMax = 30;
+export const attributeMax = scoreMax;
 export const skillMin = 3;
-export const skillMax = 30;
+export const skillMax = scoreMax;
 
 export function calculateRollModifier(
   score: number,
@@ -148,6 +150,9 @@ export const skillGroups = [
   },
 ] as const;
 
+// Athletics follows Strength and never consumes a skill allocation.
+export const allocatedSkillGroups = skillGroups.filter(({ attribute }) => attribute !== "strength");
+
 export type SkillKey = (typeof skillGroups)[number]["skills"][number]["key"];
 
 export const coinDenominations = [
@@ -227,12 +232,20 @@ export interface Character {
   skills: Record<SkillKey, number>;
   wallet: Wallet;
   inventory: InventoryItem[];
+  equipment?: Equipment;
   abilities: CustomAbility[];
   backstoryId: string | null;
   traitIds: string[];
   journal: JournalNote[];
   spells: Spell[];
   activeSpellIds: string[];
+}
+
+export function setBaseAttribute(character: Pick<Character, "attributes" | "skills">, key: AttributeKey, value: number) {
+  return {
+    attributes: { ...character.attributes, [key]: value },
+    skills: key === "strength" ? { ...character.skills, athletics: value } : character.skills,
+  };
 }
 
 export type CharacterCreationDraft = Pick<Character,

@@ -8,7 +8,7 @@ import { getCreationClassRankLimit, getCreationProgression } from "./creation";
 import type { InventoryConfig } from "../inventory/inventory-config";
 import { getLevelUpSkillGroups, spentAttributePoints, type LevelUpChoices } from "./level-up";
 import type { RoundingMode } from "../../utils/math";
-import { attributeDefinitions, attributeMax, skillMax, type Character } from "../../models/character";
+import { attributeDefinitions, attributeMax, setBaseAttribute, skillMax, type Character } from "../../models/character";
 import { ClassDevelopmentTree } from "./class-development-tree";
 import { PointInput } from "./creation-stats";
 import { TraitCards, traitCategoryLabels } from "../character/trait-cards";
@@ -81,9 +81,12 @@ export function LevelUpModal({ base, reward, levels, classes, races, bonuses, ca
                 {attributeDefinitions.map(({ key, label }) => (
                   <PointInput key={key} label={label} value={character.attributes[key]} effectiveValue={rules.scores[key].value}
                     min={base.attributes[key]} max={Math.min(attributeMax, character.attributes[key] + remaining)}
-                    onChange={(value) => setChoices((current) => ({ ...current, attributes: { ...current.attributes, [key]: value } }))} />
+                    onChange={(value) => setChoices((current) => ({ ...current, ...setBaseAttribute(current, key, value) }))} />
                 ))}
               </SimpleGrid>
+              <Text size="sm" c="dimmed" mt="xs" aria-live="polite">
+                Атлетика от силы: {rules.scores.athletics.value}
+              </Text>
             </section>}
             {skillGroups.length > 0 && <section aria-labelledby="level-up-skills">
               <Title order={3} size="h4" id="level-up-skills" mb="xs">Навыки</Title>

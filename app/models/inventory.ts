@@ -37,8 +37,8 @@ export function inventoryOptions(labels: Record<string, string>): InventoryField
   return Object.entries(labels).map(([value, label]) => ({ value, label }));
 }
 
-function selectDetail(label: string, choices: InventoryFieldOption[]) {
-  return { type: "select" as const, storage: "details" as const, label, defaultValue: "", options: [{ value: "", label: "Не указано" }, ...choices] };
+function selectDetail(label: string, choices: InventoryFieldOption[], emptyLabel = "Не указано") {
+  return { type: "select" as const, storage: "details" as const, label, defaultValue: "", options: [{ value: "", label: emptyLabel }, ...choices] };
 }
 
 const qualityLabels = ["Нет", "Прото", "Плохое", "Стандартное", "Высокое", "Великолепное", "Мастерское", "Мифическое"];
@@ -50,6 +50,7 @@ const detailFields = {
   reachSticks: numberField("Досягаемость в палках", "details", true),
   rangeSticks: numberField("Дальность без штрафа в палках", "details", true),
   armorType: selectDetail("Тип брони", []),
+  armorLayer: selectDetail("Слой брони", inventoryOptions({ under: "Нижний", main: "Основной", over: "Верхний" }), "Автоматически"),
   protectionGrade: selectDetail("Степень защиты", inventoryOptions({ light: "Лёгкая", medium: "Средняя", heavy: "Тяжёлая" })),
   coverage: textDetail("Покрытие"),
   raisedVisorCoverage: textDetail("Покрытие с поднятым забралом"),

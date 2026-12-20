@@ -17,7 +17,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { Copy, Package, Plus, Scale, Shield, Trash2 } from "lucide-react";
+import { Copy, Package, Pencil, Plus, Scale, Shield, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
   add,
@@ -42,6 +42,8 @@ import {
 import type { InventoryField, InventoryFieldKey, InventoryFieldValue, InventoryItem } from "../../models/inventory";
 import { calculateWalletWeight, type Character } from "../../models/character";
 import { createItemBuffDraft, InventoryBuffEditor, InventoryBuffList, readDraftBuffs } from "./inventory-buffs";
+import { characterEquipment } from "./equipment";
+import { PaperDoll } from "./paper-doll";
 import { ItemTemplatePicker } from "./item-template-picker";
 import { MarkdownEditor } from "../../components/markdown-editor";
 import { MarkdownPreview } from "../../components/markdown-preview";
@@ -50,6 +52,7 @@ import "../../styles/sheet.css";
 type InventoryProps = {
   character: Character;
   config: InventoryConfig;
+  editing: boolean;
   carryCapacity: number;
   onChange: (character: Character) => void;
   roundingMode: RoundingMode;
@@ -93,13 +96,17 @@ export function ItemEditor({
   const [error, setError] = useState("");
   const category = getInventoryCategory(config, categoryId);
   const sameCategory = categoryId === inventoryCategoryId(base.category);
+  const template = sameCategory && base.templateId ? config.templates.find(({ id }) => id === base.templateId) : undefined;
   const showBuffEquipmentControl = !category.fields.includes("equipped") && (buffs.length > 0 || (sameCategory && base.equipped));
   const categoryOptions = config.categories.map(({ id, label }) => ({ value: id, label }));
   if (!categoryOptions.some(({ value }) => value === categoryId)) {
     categoryOptions.push({ value: categoryId, label: category.label });
   }
   function getValue(key: InventoryFieldKey) {
-    return values[key] ?? getInventoryFieldValue(base, config, key);
+    if (key === "armorLayer" && template) return template.layering?.position ?? "main";
+    const value = values[key] ?? getInventoryFieldValue(base, config, key);
+    if (key === "armorLayer" && categoryId === "helmet" && value === "over") return "";
+    return value;
   }
 
   function setValue(key: InventoryFieldKey, value: InventoryFieldValue) {
@@ -168,7 +175,15 @@ export function ItemEditor({
         const options = field.options.some((option) => option.value === current) || current === ""
           ? field.options
           : [...field.options, { value: current, label: current }];
-        return <NativeSelect label={field.label} data={options} value={current} onChange={(event) => setValue(key, event.currentTarget.value)} />;
+        return (
+          <NativeSelect
+            label={field.label}
+            data={key === "armorLayer" && categoryId === "helmet" ? options.filter(({ value }) => value !== "over") : options}
+            disabled={key === "armorLayer" && !!template}
+            value={current}
+            onChange={(event) => setValue(key, event.currentTarget.value)}
+          />
+        );
       }
       case "number":
         return (
@@ -271,11 +286,12 @@ export function duplicateInventoryItem(item: InventoryItem): InventoryItem {
   return { ...structuredClone(item), id: crypto.randomUUID(), name: copyEntryLabel(item.name), equipped: false };
 }
 
-export function Inventory({ character, config, carryCapacity: capacity, onChange, roundingMode, strength }: InventoryProps) {
+export function Inventory({ character, config, editing, carryCapacity: capacity, onChange, roundingMode, strength }: InventoryProps) {
   const [editor, setEditor] = useState<{ item: InventoryItem; isNew: boolean } | null>(null);
   const [descriptionId, setDescriptionId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const quality = config.fields.quality;
+  const doll = characterEquipment(character, config);
   const describedItem = character.inventory.find(({ id }) => id === descriptionId);
   const removingItem = character.inventory.find(({ id }) => id === removingId);
   const totalWeight = character.inventory.reduce((sum, item) => {
@@ -289,20 +305,26 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
   const loadFraction = capacity > 0 ? divide(weight, capacity, defaultRoundingMode, calculationPrecision) : Number(isOverCapacity);
   const loadPercent = Math.min(multiply(loadFraction, 100, roundingMode, 2), 100);
 
+  function changeInventory(inventory: InventoryItem[], checkedId?: string) {
+    const next = { ...character, inventory, equipment: doll.equipment };
+    onChange({ ...next, equipment: characterEquipment(next, config, checkedId).equipment });
+  }
+
   function updateItem(updated: InventoryItem, isNew = false) {
     const inventory = isNew
       ? [...character.inventory, updated]
       : character.inventory.map((item) => item.id === updated.id ? updated : item);
-    onChange({ ...character, inventory });
+    changeInventory(inventory, updated.id);
   }
 
   function removeItem(id: string) {
-    onChange({ ...character, inventory: character.inventory.filter((item) => item.id !== id) });
+    changeInventory(character.inventory.filter((item) => item.id !== id));
     setRemovingId(null);
   }
 
   return (
     <Stack gap="lg">
+      <PaperDoll doll={doll} editing={editing} onChange={onChange} />
       <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
         <Paper className="sheet-panel inventory-metric" withBorder p="md">
           <Group gap="xs" mb="xs" wrap="nowrap">
@@ -358,7 +380,6 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
                     ].map((label) => (
                       <Table.Th key={label} scope="col">{label}</Table.Th>
                     ))}
-                    <Table.Th scope="col"><span className="sheet-visually-hidden">Действия</span></Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -377,6 +398,10 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
                               {category.fields.includes("quality") && <Text className="sheet-muted" size="xs">{qualityLabel || item.quality}</Text>}
                             </div>
                             <Group wrap="nowrap" gap={4}>
+                              <ActionIcon type="button" variant="subtle" color="violet.3" aria-label="Изменить"
+                                title="Изменить" onClick={() => setEditor({ item, isNew: false })}>
+                                <Pencil size={16} aria-hidden="true" />
+                              </ActionIcon>
                               <ActionIcon type="button" variant="subtle" color="violet.3" aria-label={`Дублировать предмет «${item.name}»`}
                                 title="Дублировать предмет" onClick={() => updateItem(duplicateInventoryItem(item), true)}>
                                 <Copy size={16} aria-hidden="true" />
@@ -413,9 +438,6 @@ export function Inventory({ character, config, carryCapacity: capacity, onChange
                         <Table.Td>{numberFormat.format(stats.heavinessDamage)}</Table.Td>
                         <Table.Td>{numberFormat.format(stats.damage)}</Table.Td>
                         <Table.Td>{numberFormat.format(stats.critical)}</Table.Td>
-                        <Table.Td className="inventory-cell-action">
-                          <Button variant="subtle" size="compact-sm" aria-label={`Редактировать предмет «${item.name}»`} onClick={() => setEditor({ item, isNew: false })}>Изменить</Button>
-                        </Table.Td>
                       </Table.Tr>
                     );
                   })}

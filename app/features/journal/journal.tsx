@@ -69,7 +69,6 @@ function NoteEditor({ note, onUpdate, onDuplicate, onRemove, titleRef }: {
           onChange={(markdown) => onUpdate({ ...note, markdown })}
           layout={{
             alignment: note.alignment,
-            onAlign: (alignment) => onUpdate({ ...note, alignment }),
             style: { fontFamily: fontFamilies[note.fontFamily], fontSize: note.fontSize },
             controls: (
               <Group gap={6} wrap="nowrap">

@@ -103,8 +103,7 @@ td.sheet-roll-cell {
   overflow-wrap: anywhere;
 }
 
-.inventory-cell-number,
-.inventory-cell-action {
+.inventory-cell-number {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -116,15 +115,6 @@ td.sheet-roll-cell {
 
 .inventory-cell-equipped .mantine-Checkbox-root {
   display: inline-block;
-}
-
-.sheet-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (max-width: 24rem) {

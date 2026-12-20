@@ -12,7 +12,7 @@ const vite = await createServer({
   server: { middlewareMode: true, hmr: false, watch: null, ws: false },
 });
 after(() => vite.close());
-const { createEditorState, toggleFormat, isActive } = await vite.ssrLoadModule("/app/components/markdown-editing.ts");
+const { alignLines, createEditorState, selectionAlignment, toggleFormat, isActive } = await vite.ssrLoadModule("/app/components/markdown-editing.ts");
 const { markdownParser, markdownSerializer } = await vite.ssrLoadModule("/app/components/markdown-document.ts");
 const { readAlignment, withAlignment } = await vite.ssrLoadModule("/app/components/markdown-alignment.ts");
 const { MarkdownEditor } = await vite.ssrLoadModule("/app/components/markdown-editor.tsx");
@@ -111,6 +111,110 @@ test("existing formatting, lists, tables, links and code survive a Markdown roun
     doc.check();
     const saved = markdownSerializer.serialize(doc);
     assert.ok(markdownParser.parse(saved).eq(doc), saved);
+  }
+});
+
+function lines(doc) {
+  const result = [];
+  doc.descendants((node) => {
+    if (node.isTextblock) result.push([node.textContent, node.attrs.textAlign]);
+  });
+  return result;
+}
+
+test("a caret or partial selection aligns only its paragraph and preserves marks and history", () => {
+  for (const [anchor, head] of [[6, 6], [7, 9], [9, 6]]) {
+    const field = editor("one\n\n**two**\n\nthree", anchor, head);
+    const original = field.state.doc;
+    field.run(alignLines("center"));
+    assert.deepEqual(lines(field.state.doc), [["one", null], ["two", "center"], ["three", null]]);
+    assert.equal(field.state.selection.anchor, anchor);
+    assert.equal(field.state.selection.head, head);
+    assert.equal(selectionAlignment(field.state, "left"), "center");
+    assert.ok(markdownParser.parse(field.value).eq(field.state.doc));
+    field.run(undo);
+    assert.ok(field.state.doc.eq(original));
+    field.run(redo);
+    field.run(alignLines("left"));
+    assert.ok(field.state.doc.eq(original));
+  }
+});
+
+test("backward selection includes partial lines and excludes an end at the next line start", () => {
+  const field = editor("one\n\ntwo\n\nthree\n\nfour", 18, 7);
+  field.run(alignLines("right"));
+  assert.deepEqual(lines(field.state.doc), [["one", null], ["two", "right"], ["three", "right"], ["four", null]]);
+  field.selectAll();
+  assert.equal(selectionAlignment(field.state, "left"), undefined);
+  field.run(alignLines("justify"));
+  assert.ok(lines(field.state.doc).every(([, alignment]) => alignment === "justify"));
+});
+
+test("soft and hard breaks isolate lines, including a caret immediately before a break", () => {
+  for (const separator of ["\n", "  \n"]) {
+    const field = editor(["one", "two", "three"].join(separator), 8);
+    field.run(alignLines("right"));
+    assert.deepEqual(lines(field.state.doc), [["one", null], ["two", "right"], ["three", null]]);
+    assert.equal(field.state.selection.$head.parent.textContent, "two");
+    assert.equal(field.state.selection.$head.parentOffset, 3);
+    assert.ok(markdownParser.parse(field.value).eq(field.state.doc));
+    field.run(undo);
+    assert.equal(field.state.selection.head, 8);
+    assert.equal(field.state.doc.childCount, 1);
+  }
+  const field = editor("one\ntwo\nthree", 9, 2);
+  field.run(alignLines("center"));
+  assert.deepEqual(lines(field.state.doc), [["onetwo", "center"], ["three", null]]);
+  assert.equal(field.state.selection.$anchor.parent.textContent, "three");
+  assert.equal(field.state.selection.$anchor.parentOffset, 0);
+});
+
+test("aligning an empty line keeps the format for subsequent typing", () => {
+  const field = editor("");
+  field.run(toggleFormat("strong"));
+  field.run(alignLines("right"));
+  field.insert("word");
+  assert.equal(field.value, "**word**<!--line:right-->");
+});
+
+test("literal backslashes and escaped layout comments survive an alignment change", () => {
+  for (const value of ["path\\\\", "\\<!--line:right-->", "`<!--line:right-->`"]) {
+    const field = editor(value);
+    assert.equal(selectionAlignment(field.state, "left"), "left");
+    field.run(alignLines("center"));
+    assert.ok(markdownParser.parse(field.value).eq(field.state.doc), field.value);
+  }
+});
+
+test("left alignment overrides an inherited layout on a single list item only", () => {
+  const field = editor("- one\n  - nested\n- two", 4);
+  field.run(alignLines("left", "center"));
+  assert.equal(selectionAlignment(field.state, "center"), "left");
+  assert.deepEqual(lines(field.state.doc), [["one", "left"], ["nested", null], ["two", null]]);
+  const markdown = withAlignment(field.value, "center");
+  assert.ok(markdownParser.parse(readAlignment(markdown).body).eq(field.state.doc));
+  const html = renderToStaticMarkup(createElement(MarkdownPreview, { markdown }));
+  assert.match(html, /<div style="text-align:left">one<\/div>/);
+  assert.match(html, /<li>nested<\/li>/);
+  assert.match(html, /<li>two<\/li>/);
+  assert.doesNotMatch(html, /<!--line:/);
+});
+
+test("headings, quoted paragraphs, cells and code lines keep their own alignment after saving", () => {
+  for (const [value, position] of [
+    ["# title\n\nnext", 2],
+    ["> quote\n\nnext", 3],
+    ["| a | b |\n|---|---|", 4],
+    ["~~~js\nabc\ndef\nghi\n~~~", 6],
+  ]) {
+    const field = editor(value, position);
+    field.run(alignLines("right"));
+    const saved = markdownParser.parse(field.value);
+    assert.ok(saved.eq(field.state.doc), field.value);
+    assert.equal(lines(saved).filter(([, align]) => align === "right").length, 1);
+    const html = renderToStaticMarkup(createElement(MarkdownPreview, { markdown: field.value }));
+    assert.equal(html.match(/text-align:right/g)?.length, 1, html);
+    assert.doesNotMatch(html, /<!--line:/);
   }
 });
 
