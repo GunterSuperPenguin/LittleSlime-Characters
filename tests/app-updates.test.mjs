@@ -20,7 +20,7 @@ const signal = new AbortController().signal;
 test("Settings starts with a manual check and a disabled update button", (t) => {
   const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("Unexpected check"));
   const html = renderToStaticMarkup(
-    createElement(MantineProvider, null, createElement(AppUpdates, { version: "0.0.2" })),
+    createElement(MantineProvider, null, createElement(AppUpdates, { version: "0.0.3" })),
   );
   assert.equal(fetch.mock.callCount(), 0);
   const buttons = html.match(/<button\b.*?<\/button>/gs);
@@ -56,15 +56,15 @@ test("checks all pages for the highest release, including numbered prereleases",
 
 test("includes numeric tags marked as prereleases and falls back to the exact release page", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json([
-    { tag_name: "0.0.2", prerelease: true },
+    { tag_name: "0.0.3", prerelease: true },
     { tag_name: "0.0.1" },
   ]));
   const result = await checkForUpdates("0.0.1", signal);
   assert.equal(result.status, "available");
   assert.match(result.message, /предварительная/);
-  assert.equal(result.releaseUrl, `${releases}/tag/0.0.2`);
+  assert.equal(result.releaseUrl, `${releases}/tag/0.0.3`);
   assert.equal(result.downloadUrl, undefined);
-  assert.equal((await checkForUpdates("0.0.2", signal)).status, "current");
+  assert.equal((await checkForUpdates("0.0.3", signal)).status, "current");
 });
 
 test("stable wins over its prereleases, and equal or older versions cannot update", async (t) => {
